@@ -1,217 +1,1174 @@
-name: Build SRV Khata APK
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shri Ram Vastralaya - Khata v3.1</title>
+    <style>
+        :root {
+            --primary: #1e3a8a; --primary-dark: #172554; --accent: #d97706;
+            --success: #15803d; --danger: #b91c1c; --bg: #e5e7eb;
+            --surface: #ffffff; --border: #cbd5e1; --text: #111827; --muted: #4b5563;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding-bottom: 50px; }
 
-on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'app/src/main/assets/khata.html'
-      - '.github/workflows/build-khata-apk.yml'
-  workflow_dispatch:
+        .app-topbar {
+            background: var(--primary-dark); color: #fff;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 6px 12px; font-size: 13px; border-bottom: 2px solid var(--accent);
+        }
+        .app-brand { display: flex; align-items: center; gap: 8px; }
+        .app-brand .shop-title { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+        .app-brand .shop-meta { font-size: 11px; color: #fde68a; }
+        .ribbon {
+            background: #f8fafc; border-bottom: 1px solid #cbd5e1;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+            padding: 5px 8px; position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .ribbon button {
+            background: transparent; border: 1px solid transparent; color: #1e293b;
+            padding: 6px 12px; border-radius: 4px; font-size: 13px; font-weight: 700;
+            cursor: pointer; display: flex; align-items: center; gap: 5px;
+        }
+        .ribbon button:hover { background: #e2e8f0; border-color: #cbd5e1; }
+        .ribbon button.active { background: #dbeafe; color: var(--primary); border-color: #93c5fd; }
+        .ribbon-spacer { flex: 1; }
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+        .section { display: none; padding: 10px; max-width: 1100px; margin: 0 auto; }
+        .section.active { display: block; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 6px; padding: 12px; margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
 
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+        .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        @media (max-width: 680px) { .entry-grid { grid-template-columns: 1fr; } }
+        .entry-box {
+            background: #fff; border: 1.5px solid var(--border);
+            border-radius: 6px; padding: 10px; position: relative;
+        }
+        .entry-box.aavak { border-top: 4px solid var(--success); }
+        .entry-box.javak { border-top: 4px solid var(--danger); }
+        .entry-box h3 { margin: 0 0 8px 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        label.mini { font-size: 11px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 2px; }
+        input, select, textarea {
+            width: 100%; padding: 7px 8px; border: 1px solid #94a3b8;
+            border-radius: 4px; font-size: 14px; margin-bottom: 6px; background: #fff;
+        }
+        input:focus, select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+        /* --- CUSTOM LIVE SEARCH DROPDOWN --- */
+        .search-party-wrap { position: relative; display: flex; gap: 5px; align-items: flex-start; }
+        .search-party-wrap .input-box { position: relative; flex: 1; }
+        .search-party-wrap input { margin-bottom: 4px; }
+        .live-dropdown {
+            display: none; position: absolute; left: 0; right: 0; top: 100%;
+            background: #fff; border: 1.5px solid var(--primary);
+            border-top: none; border-radius: 0 0 6px 6px;
+            max-height: 220px; overflow-y: auto; z-index: 500;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+        }
+        .live-dropdown.open { display: block; }
+        .dd-item {
+            padding: 8px 10px; border-bottom: 1px solid #e2e8f0;
+            cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            font-size: 13px;
+        }
+        .dd-item:hover, .dd-item:active { background: #dbeafe; }
+        .dd-item .dd-name { font-weight: 700; color: #111827; }
+        .dd-item .dd-sub { font-size: 11px; color: #475569; }
+        .dd-add {
+            padding: 9px 10px; background: #fef3c7; color: #92400e;
+            font-weight: 800; font-size: 13px; cursor: pointer; text-align: center;
+            border-top: 1px solid #fcd34d;
+        }
 
-      - name: Generate Android Wrapper Project
-        run: |
-          mkdir -p app/src/main/java/com/shreeram/khata
-          mkdir -p app/src/main/res/values
+        .party-chip {
+            font-size: 11px; padding: 5px 8px; border-radius: 4px;
+            background: #f1f5f9; border: 1px solid #cbd5e1; margin-bottom: 6px;
+            display: none; justify-content: space-between; align-items: center;
+        }
+        .party-chip.found { display: flex; background: #dcfce7; border-color: #86efac; color: #166534; }
 
-          cat << 'EOF' > gradle.properties
-          android.useAndroidX=true
-          android.enableJetifier=true
-          EOF
+        .btn { padding: 7px 11px; border: none; border-radius: 4px; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; }
+        .btn-sm { padding: 4px 7px; font-size: 11px; }
+        .btn-green { background: var(--success); }
+        .btn-red { background: var(--danger); }
+        .btn-blue { background: var(--primary); }
+        .btn-purple { background: #7e22ce; }
+        .btn-orange { background: #ea580c; }
+        .btn-wa { background: #16a34a; color: #fff; text-decoration: none; padding: 4px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block; }
 
-          cat << 'EOF' > settings.gradle
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "SRVKhata"
-          include ':app'
-          EOF
+        .a4-sheet {
+            background: #fffdf7; border: 2px solid #334155;
+            border-radius: 4px; padding: 14px; margin: 0 auto;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+        }
+        .a4-sheet-head { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 6px; margin-bottom: 10px; }
+        .a4-sheet-head .h-shop { font-size: 20px; font-weight: 900; color: var(--primary); }
+        .a4-sheet-head .h-sub { font-size: 12px; color: #334155; font-weight: 600; }
+        .silk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 680px) { .silk-cols { grid-template-columns: 1fr; } }
+        .silk-pane { border: 1px solid #94a3b8; background: #fff; }
+        .silk-pane-title { padding: 5px; color: #fff; font-weight: 800; text-align: center; font-size: 13px; }
+        .silk-pane-title.a { background: var(--success); }
+        .silk-pane-title.j { background: var(--danger); }
+        .silk-footer {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+            margin-top: 10px; padding-top: 8px; border-top: 2px dashed #475569;
+        }
+        @media (max-width: 720px) { .silk-footer { grid-template-columns: 1fr 1fr; } }
+        .stat-pill { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px; text-align: center; }
+        .stat-pill .lbl { font-size: 10px; font-weight: 700; color: #475569; }
+        .stat-pill .val { font-size: 15px; font-weight: 900; }
 
-          cat << 'EOF' > build.gradle
-          plugins {
-              id 'com.android.application' version '8.5.0' apply false
-          }
-          EOF
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 5px; text-align: left; vertical-align: middle; }
+        th { background: #f1f5f9; font-weight: 700; }
+        .badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 700; background: #e2e8f0; color: #1e293b; }
+        .badge-id { background: #e0e7ff; color: #3730a3; }
+        .badge-cash { background: #dcfce7; color: #166534; }
+        .badge-upi { background: #dbeafe; color: #1e40af; }
+        .badge-credit { background: #fee2e2; color: #991b1b; }
 
-          cat << 'EOF' > app/build.gradle
-          plugins {
-              id 'com.android.application'
-          }
+        .pill-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+        .pill { padding: 5px 10px; border-radius: 16px; border: 1px solid #94a3b8; background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; color: #334155; }
+        .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-          android {
-              namespace 'com.shreeram.khata'
-              compileSdk 34
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.open { display: flex; }
+        .modal-content { background: #fff; width: 94%; max-width: 460px; max-height: 92vh; overflow-y: auto; border-radius: 6px; padding: 16px; border-top: 4px solid var(--primary); }
+        .bridge-status { font-size: 12px; font-weight: 700; padding: 6px; border-radius: 4px; text-align: center; margin-top: 6px; display: none; }
 
-              defaultConfig {
-                  applicationId "com.shreeram.khata"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 1
-                  versionName "2.0"
-              }
+        #print-area { display: none; }
+        @media print {
+            #app-shell, .modal { display: none !important; }
+            #print-area { display: block !important; width: 100%; font-family: monospace; color: #000; }
+            .p-header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 5px; margin-bottom: 8px; }
+            .p-shop { font-size: 18px; font-weight: 900; }
+            .p-sub { font-size: 11px; }
+            .p-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            .p-table th, .p-table td { border: 1px solid #000; padding: 4px; }
+            .slip-box { max-width: 300px; margin: 0 auto; font-size: 13px; }
+            @page { size: auto; margin: 5mm; }
+        }
+    </style>
+</head>
+<body>
 
-              signingConfigs {
-                  release {
-                      def ksFile = file("../srv-release.jks")
-                      if (ksFile.exists() && System.getenv("KEYSTORE_PASSWORD")) {
-                          storeFile ksFile
-                          storePassword System.getenv("KEYSTORE_PASSWORD")
-                          keyAlias "srvkey"
-                          keyPassword System.getenv("KEYSTORE_PASSWORD")
-                      }
-                  }
-              }
+<datalist id="villageList">
+    <option value="Kurai">
+    <option value="Patan">
+    <option value="Pindkapar">
+    <option value="Seoni">
+    <option value="Nagpur">
+    <option value="Chhindwara">
+    <option value="Local">
+</datalist>
 
-              buildTypes {
-                  release {
-                      minifyEnabled false
-                      if (file("../srv-release.jks").exists() && System.getenv("KEYSTORE_PASSWORD")) {
-                          signingConfig signingConfigs.release
-                      }
-                  }
-              }
-          }
+<div id="app-shell">
+    <div class="app-topbar">
+        <div class="app-brand">
+            <span class="shop-title">श्री राम वस्त्रालय</span>
+            <span class="shop-meta">Bus Stand, Kurai | मो.: 7000345744</span>
+        </div>
+        <div style="font-size:11px; font-weight:700;">SRV Khata v3.1</div>
+    </div>
 
-          dependencies {
-              implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
-              implementation 'androidx.appcompat:appcompat:1.7.0'
-          }
-          EOF
+    <nav class="ribbon">
+        <button onclick="nav('entry', this)" class="active">📝 Entry (आवक-जावक)</button>
+        <button onclick="nav('cashbook', this)">📒 रोकड़ बही</button>
+        <button onclick="nav('ledgers', this)">📚 Ledgers</button>
+        <button onclick="nav('party', this)">➕ Create Party</button>
+        <button onclick="nav('bulk', this)">📥 Bulk / JSON</button>
+        <button onclick="nav('backup', this)">💾 Backup</button>
+        <div class="ribbon-spacer"></div>
+        <button onclick="openBridgeSettings()" title="SRV Print Bridge">⚙️ Bridge</button>
+    </nav>
 
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 1. ENTRY PAGE -->
+    <div id="section-entry" class="section active">
+        <div class="entry-grid">
+            <!-- AAVAK -->
+            <div class="entry-box aavak">
+                <h3 style="color:var(--success);">
+                    <span>आवक (Receive / जमा)</span>
+                    <input type="date" id="dateA" style="width:auto; margin:0; padding:3px 6px; font-size:12px;" onchange="syncDates(this.value)">
+                </h3>
+                <label class="mini">पार्टी खोजें (1-2 अक्षर / निकनेम / मोबाइल / ID)</label>
+                <div class="search-party-wrap">
+                    <div class="input-box">
+                        <input id="searchA" autocomplete="off" placeholder="जैसे: G, Ga, मोबाइल या ID..." oninput="onPartySearch('A')" onfocus="onPartySearch('A')">
+                        <div id="ddA" class="live-dropdown"></div>
+                    </div>
+                    <button type="button" class="btn btn-blue" style="white-space:nowrap;" onclick="openQuickParty('A')">+ नया</button>
+                </div>
+                <div id="chipA" class="party-chip"></div>
+                <input type="hidden" id="pidA">
 
-              <application
-                  android:allowBackup="true"
-                  android:label="SRV Khata"
-                  android:usesCleartextTraffic="true"
-                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
+                <div class="form-row">
+                    <div>
+                        <label class="mini">राशि (₹)</label>
+                        <input id="amtA" type="number" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="mini">मोड</label>
+                        <select id="modeA">
+                            <option value="CASH">Cash (नकद)</option>
+                            <option value="UPI">UPI / Bank</option>
+                            <option value="CREDIT">Credit (उधार)</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="mini">विवरण / रिमार्क</label>
+                <input id="descA" placeholder="जैसे: पुराने खाते का जमा...">
+                <button class="btn btn-green" style="width:100%; font-size:14px;" onclick="saveEntry('AAVAK')">✓ आवक सेव करें</button>
+            </div>
 
-          cat << 'EOF' > app/src/main/java/com/shreeram/khata/MainActivity.java
-          package com.shreeram.khata;
+            <!-- JAVAK -->
+            <div class="entry-box javak">
+                <h3 style="color:var(--danger);">
+                    <span>जावक (Payment / उधार)</span>
+                    <input type="date" id="dateJ" style="width:auto; margin:0; padding:3px 6px; font-size:12px;" onchange="syncDates(this.value)">
+                </h3>
+                <label class="mini">पार्टी खोजें (1-2 अक्षर / निकनेम / मोबाइल / ID)</label>
+                <div class="search-party-wrap">
+                    <div class="input-box">
+                        <input id="searchJ" autocomplete="off" placeholder="जैसे: G, Ga, मोबाइल या ID..." oninput="onPartySearch('J')" onfocus="onPartySearch('J')">
+                        <div id="ddJ" class="live-dropdown"></div>
+                    </div>
+                    <button type="button" class="btn btn-blue" style="white-space:nowrap;" onclick="openQuickParty('J')">+ नया</button>
+                </div>
+                <div id="chipJ" class="party-chip"></div>
+                <input type="hidden" id="pidJ">
 
-          import android.content.Intent;
-          import android.net.Uri;
-          import android.os.Bundle;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import androidx.appcompat.app.AppCompatActivity;
+                <div class="form-row">
+                    <div>
+                        <label class="mini">राशि (₹)</label>
+                        <input id="amtJ" type="number" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="mini">मोड</label>
+                        <select id="modeJ">
+                            <option value="CASH">Cash (नकद)</option>
+                            <option value="UPI">UPI / Bank</option>
+                            <option value="CREDIT">Credit (उधार)</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="mini">विवरण / रिमार्क</label>
+                <input id="descJ" placeholder="जैसे: बिल / दुकान खर्च / सप्लायर भुगतान">
+                <button class="btn btn-red" style="width:100%; font-size:14px;" onclick="saveEntry('JAVAK')">✓ जावक सेव करें</button>
+            </div>
+        </div>
 
-          public class MainActivity extends AppCompatActivity {
-              private WebView webView;
+        <!-- A4 SILK PANNA -->
+        <div class="a4-sheet">
+            <div class="a4-sheet-head">
+                <div class="h-shop">श्री राम वस्त्रालय — सिल्क पन्ना</div>
+                <div class="h-sub">Bus Stand, Kurai | मो.: 7000345744 | दिनांक: <span id="silkDate"></span></div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <label class="mini" style="margin:0; font-size:12px;">कल की बाकी (Opening Cash ₹):</label>
+                    <input type="number" id="openingCashInput" style="width:120px; margin:0; padding:4px 6px;" placeholder="0" oninput="saveOpeningCash()">
+                </div>
+                <div>
+                    <button class="btn btn-purple" onclick="printSilk(false)">🖨️ A4 सिल्क प्रिंट</button>
+                    <button class="btn btn-blue" onclick="printSilk(true)">🧾 80mm ब्रिज प्रिंट</button>
+                </div>
+            </div>
 
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  webView = new WebView(this);
-                  setContentView(webView);
+            <div class="silk-cols">
+                <div class="silk-pane">
+                    <div class="silk-pane-title a">आवक (जमा)</div>
+                    <table id="tblA"><thead><tr><th>राशि</th><th>पार्टी</th><th>रसीद/एक्शन</th></tr></thead><tbody></tbody></table>
+                </div>
+                <div class="silk-pane">
+                    <div class="silk-pane-title j">जावक (उधार / भुगतान)</div>
+                    <table id="tblJ"><thead><tr><th>राशि</th><th>पार्टी</th><th>रसीद/एक्शन</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
 
-                  WebSettings s = webView.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setDatabaseEnabled(true);
-                  s.setAllowFileAccess(true);
-                  s.setAllowContentAccess(true);
-                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            <div class="silk-footer">
+                <div class="stat-pill"><div class="lbl">कल की बाकी</div><div class="val" id="sumOpen">₹0</div></div>
+                <div class="stat-pill"><div class="lbl">आज की आवक (Cash)</div><div class="val" style="color:var(--success);" id="sumAavakCash">₹0</div></div>
+                <div class="stat-pill"><div class="lbl">आज की आवक (UPI/Bank)</div><div class="val" style="color:#1e40af;" id="sumAavakUpi">₹0</div></div>
+                <div class="stat-pill"><div class="lbl">आज की जावक (Cash)</div><div class="val" style="color:var(--danger);" id="sumJavakCash">₹0</div></div>
+                <div class="stat-pill" style="background:#dcfce7; border-color:#16a34a;"><div class="lbl">क्लोजिंग गल्ला कैश</div><div class="val" style="color:#166534;" id="sumClosing">₹0</div></div>
+            </div>
+            <div id="silkBridgeStatus" class="bridge-status"></div>
+        </div>
+    </div>
 
-                  webView.setWebChromeClient(new WebChromeClient());
-                  webView.setWebViewClient(new WebViewClient() {
-                      @Override
-                      public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                          if (url.startsWith("https://wa.me/") || url.startsWith("whatsapp://") || url.startsWith("tel:")) {
-                              Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                              startActivity(intent);
-                              return true;
-                          }
-                          return false;
-                      }
-                  });
+    <!-- 2. CASH BOOK & BANK BALANCE -->
+    <div id="section-cashbook" class="section">
+        <div class="card">
+            <h3 style="margin-top:0;">📒 रोकड़ बही एवं बैंक बैलेंस (Cash Book & Unified Journal)</h3>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:10px;">
+                <div class="stat-pill" style="background:#dcfce7; border-color:#16a34a;"><div class="lbl">कुल गल्ला नकद (Cash In Hand)</div><div class="val" style="color:#166534;" id="cbCashBal">₹0</div></div>
+                <div class="stat-pill" style="background:#dbeafe; border-color:#2563eb;"><div class="lbl">बैंक / UPI बैलेंस</div><div class="val" style="color:#1e40af;" id="cbBankBal">₹0</div></div>
+                <div class="stat-pill" style="background:#fee2e2; border-color:#dc2626;"><div class="lbl">कुल उधारी (Credit Net)</div><div class="val" style="color:#991b1b;" id="cbCreditBal">₹0</div></div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                <input type="date" id="jDateFilter" style="width:auto; flex:1; min-width:140px;" onchange="renderCashBook()">
+                <select id="jModeFilter" style="width:auto; flex:1; min-width:130px;" onchange="renderCashBook()">
+                    <option value="ALL">सभी मोड (Cash/UPI/Credit)</option>
+                    <option value="CASH">Cash (नकद)</option>
+                    <option value="UPI">UPI / Bank</option>
+                    <option value="CREDIT">Credit (उधार)</option>
+                </select>
+                <button class="btn btn-orange" onclick="document.getElementById('jDateFilter').value=''; renderCashBook();">सभी तारीख़</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table id="journalTable">
+                    <thead><tr><th>तारीख़/समय</th><th>ID / पार्टी</th><th>मोड / सोर्स</th><th>जमा/उधार</th><th>राशि</th><th>रसीद</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 
-                  webView.loadUrl("file:///android_asset/khata.html");
-              }
+    <!-- 3. LEDGERS -->
+    <div id="section-ledgers" class="section">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <h3 style="margin:0;">📚 Ledgers (खाता-बही)</h3>
+                <button class="btn btn-green" onclick="openQuickParty('LEDGER')">➕ Create Party</button>
+            </div>
+            <div class="pill-bar">
+                <button class="pill active" onclick="setLedgerGroup('ALL', this)">All Ledgers</button>
+                <button class="pill" onclick="setLedgerGroup('DEBTOR', this)">ग्राहक (Debtors)</button>
+                <button class="pill" onclick="setLedgerGroup('CREDITOR', this)">सप्लायर (Creditors)</button>
+                <button class="pill" onclick="setLedgerGroup('BANK', this)">बैंक / UPI</button>
+                <button class="pill" onclick="setLedgerGroup('EXPENSE', this)">दुकान खर्च</button>
+            </div>
+            <div class="form-row" style="margin-bottom:6px;">
+                <input id="searchL" placeholder="नाम / निकनेम / मोबाइल / ID से खोजें..." oninput="renderLedgers()">
+                <select id="villageFilter" onchange="renderLedgers()"><option value="ALL">सभी एरिया / गाँव</option></select>
+            </div>
+            <div style="overflow-x:auto;">
+                <table id="ledgerTable">
+                    <thead><tr><th>ID</th><th>पार्टी / निकनेम / गाँव</th><th>मोबाइल</th><th>बैलेंस</th><th>एक्शन</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 
-              @Override
-              public void onBackPressed() {
-                  if (webView.canGoBack()) {
-                      webView.goBack();
-                  } else {
-                      super.onBackPressed();
-                  }
-              }
-          }
-          EOF
+    <!-- 4. CREATE PARTY -->
+    <div id="section-party" class="section">
+        <div class="card" style="max-width:560px; margin:0 auto;">
+            <h3 style="margin-top:0;">➕ नया खाता बनाएं (Create Party with Unique ID)</h3>
+            <div class="form-row">
+                <div>
+                    <label class="mini">पार्टी टाइप (Group)</label>
+                    <select id="cpType">
+                        <option value="DEBTOR">ग्राहक (Sundry Debtor)</option>
+                        <option value="CREDITOR">थोक सप्लायर (Sundry Creditor)</option>
+                        <option value="BANK">बैंक / UPI खाता</option>
+                        <option value="EXPENSE">दुकान खर्च (Expense)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="mini">एरिया / गाँव</label>
+                    <input id="cpVillage" list="villageList" placeholder="जैसे: Kurai, Patan...">
+                </div>
+            </div>
+            <label class="mini">पूरा नाम *</label>
+            <input id="cpName" placeholder="जैसे: गौरव अग्रवाल">
+            <div class="form-row">
+                <div>
+                    <label class="mini">निकनेम / उपनाम</label>
+                    <input id="cpNick" placeholder="जैसे: राजू भैया किराना वाले">
+                </div>
+                <div>
+                    <label class="mini">मोबाइल नंबर (Unique)</label>
+                    <input id="cpMob" type="number" placeholder="10 अंकों का नंबर">
+                </div>
+            </div>
+            <button class="btn btn-green" style="width:100%; font-size:14px;" onclick="createPartyFromTab()">✓ Unique ID के साथ पार्टी सेव करें</button>
+        </div>
+    </div>
 
-      - name: Decode Permanent Keystore (if set)
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > srv-release.jks
-            echo "Keystore decoded successfully."
-          else
-            echo "No KEYSTORE_BASE64 secret found; will build unsigned/debug APK."
-          fi
+    <!-- 5. BULK & JSON IMPORT -->
+    <div id="section-bulk" class="section">
+        <div class="card">
+            <h3 style="margin-top:0;">📥 Bulk Entry & JSON Upload</h3>
+            <div style="background:#f1f5f9; border:1px dashed #64748b; padding:10px; border-radius:6px; margin-bottom:10px;">
+                <label class="mini" style="font-size:12px;">JSON फ़ाइल अपलोड करें (सीधे नीचे टेबल में कन्वर्ट हो जाएगी):</label>
+                <input type="file" accept=".json,application/json" onchange="importBulkJson(this)" style="margin-bottom:4px;">
+                <small style="color:#475569;">सपोर्टेड फ़ील्ड: <code>date, name, mobile, amount, type (AAVAK/JAVAK), mode, source, desc</code></small>
+            </div>
+            <div style="overflow-x:auto;">
+                <table id="bulkTable">
+                    <thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>Amt</th><th>Type</th><th>Mode</th><th>X</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div style="margin-top:8px;">
+                <button class="btn btn-blue" onclick="addBulkRow()">+ Row जोड़ें</button>
+                <button class="btn btn-green" onclick="saveBulkAll()">✓ Save All</button>
+            </div>
+        </div>
+    </div>
 
-      - name: Build APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          if [ -f "srv-release.jks" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            gradle assembleRelease
-          else
-            gradle assembleDebug
-          fi
+    <!-- 6. BACKUP -->
+    <div id="section-backup" class="section">
+        <div class="card" style="max-width:520px; margin:0 auto;">
+            <h3 style="margin-top:0;">💾 Backup & Restore</h3>
+            <button class="btn btn-blue" style="width:100%; margin-bottom:8px;" onclick="dlBackup()">⬇️ Full JSON Backup डाउनलोड करें</button>
+            <button class="btn btn-orange" style="width:100%; margin-bottom:12px;" onclick="printA4FullReport()">📄 Full A4 Ledger Report (PDF)</button>
+            <label class="mini">Backup JSON से डेटा Restore करें:</label>
+            <input type="file" accept=".json,application/json" onchange="restoreData(this)">
+        </div>
+    </div>
+</div>
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: SRV-Khata-APK
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/debug/*.apk
+<!-- QUICK ADD PARTY MODAL -->
+<div id="modalQuickParty" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0;">➕ तुरंत नई पार्टी जोड़ें</h3>
+        <input type="hidden" id="qpTargetSide">
+        <div class="form-row">
+            <div>
+                <label class="mini">ग्रुप</label>
+                <select id="qpType">
+                    <option value="DEBTOR">ग्राहक (Debtor)</option>
+                    <option value="CREDITOR">सप्लायर (Creditor)</option>
+                    <option value="BANK">बैंक / UPI</option>
+                    <option value="EXPENSE">दुकान खर्च</option>
+                </select>
+            </div>
+            <div>
+                <label class="mini">गाँव / एरिया</label>
+                <input id="qpVillage" list="villageList" placeholder="Kurai, Patan...">
+            </div>
+        </div>
+        <label class="mini">पूरा नाम *</label>
+        <input id="qpName" placeholder="नाम लिखें">
+        <div class="form-row">
+            <div>
+                <label class="mini">निकनेम</label>
+                <input id="qpNick" placeholder="पहचान / उपनाम">
+            </div>
+            <div>
+                <label class="mini">मोबाइल नंबर</label>
+                <input id="qpMob" type="number" placeholder="मोबाइल नंबर">
+            </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+            <button class="btn btn-green" style="flex:1;" onclick="saveQuickParty()">✓ सेव और सेलेक्ट करें</button>
+            <button class="btn btn-red" onclick="closeModals()">रद्द</button>
+        </div>
+    </div>
+</div>
+
+<!-- SINGLE LEDGER MODAL -->
+<div id="modalLedger" class="modal">
+    <div class="modal-content">
+        <h3 id="lTitle" style="margin:0;"></h3>
+        <div id="lMeta" style="font-size:12px; color:#475569; margin-bottom:8px;"></div>
+        <div style="max-height:260px; overflow-y:auto;">
+            <table id="lTable"><thead><tr><th>तारीख़</th><th>जमा (Cr)</th><th>उधार (Dr)</th><th>रसीद</th></tr></thead><tbody></tbody></table>
+        </div>
+        <h3 style="text-align:right; margin:8px 0;" id="lBal"></h3>
+        <button class="btn btn-purple" style="width:100%; margin-bottom:4px;" onclick="printSingleLedger(false)">🧾 80mm पर्ची (Browser)</button>
+        <button class="btn btn-blue" style="width:100%; margin-bottom:4px;" onclick="printSingleLedger(true)">🖨️ SRV Bridge (WISELAP 80mm)</button>
+        <button class="btn btn-orange" style="width:100%; margin-bottom:4px;" onclick="printSingleLedgerA4()">📄 A4 स्टेटमेंट</button>
+        <button class="btn btn-red" style="width:100%;" onclick="closeModals()">बंद करें</button>
+        <div id="ledgerBridgeStatus" class="bridge-status"></div>
+    </div>
+</div>
+
+<!-- EDIT ENTRY MODAL -->
+<div id="modalEdit" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0;">एंट्री एडिट करें</h3>
+        <input type="hidden" id="editId">
+        <label class="mini">तारीख़</label><input type="date" id="editDate">
+        <label class="mini">राशि (₹)</label><input type="number" id="editAmt">
+        <label class="mini">मोड</label>
+        <select id="editMode"><option value="CASH">Cash</option><option value="UPI">UPI / Bank</option><option value="CREDIT">Credit</option></select>
+        <label class="mini">विवरण</label><input id="editDesc">
+        <div style="display:flex; gap:6px;">
+            <button class="btn btn-green" style="flex:1;" onclick="saveEdit()">अपडेट करें</button>
+            <button class="btn btn-red" onclick="closeModals()">रद्द</button>
+        </div>
+    </div>
+</div>
+
+<!-- BRIDGE SETTINGS MODAL -->
+<div id="modalBridge" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0;">⚙️ SRV Print Bridge Settings</h3>
+        <label class="mini">Local Bridge IPs (Comma separated):</label>
+        <input id="cfgLocalIps" placeholder="192.168.31.216:8765, 10.107.113.89:8765, 127.0.0.1:8765">
+        <label class="mini">Cloudflare Relay URL:</label>
+        <input id="cfgCloudUrl">
+        <label class="mini">Secret Key (X-SRV-KEY):</label>
+        <input id="cfgApiKey">
+        <div style="display:flex; gap:6px;">
+            <button class="btn btn-green" style="flex:1;" onclick="saveBridgeSettings()">Save</button>
+            <button class="btn btn-red" onclick="closeModals()">Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="print-area"></div>
+
+<script>
+    const DEFAULT_LOCAL_IPS = '192.168.31.216:8765, 10.107.113.89:8765, 127.0.0.1:8765';
+    const DEFAULT_CLOUD_URL = 'https://srv-bridge.g.mittal44.workers.dev';
+    const DEFAULT_API_KEY = 'SRV_KURAI_2026';
+
+    let db = { entries: [], contacts: {}, partyGroups: {}, openingCash: {}, parties: [] };
+    let activeLedgerGroup = 'ALL';
+    let currentLedgerPid = null;
+
+    window.onload = () => {
+        let s = localStorage.getItem('srbThermalKhata');
+        if (s) {
+            db = Object.assign({ entries: [], contacts: {}, partyGroups: {}, openingCash: {}, parties: [] }, JSON.parse(s));
+            if (!db.contacts) db.contacts = {};
+            if (!db.partyGroups) db.partyGroups = {};
+            if (!db.openingCash) db.openingCash = {};
+            if (!db.parties) db.parties = [];
+        }
+        migrateOldParties();
+        let t = new Date().toISOString().split('T')[0];
+        document.getElementById('dateA').value = t;
+        document.getElementById('dateJ').value = t;
+        document.getElementById('jDateFilter').value = t;
+        refreshVillageDropdown();
+        renderSilk();
+        renderLedgers();
+        renderCashBook();
+        addBulkRow();
+
+        document.addEventListener('click', (ev) => {
+            if (!ev.target.closest('.input-box')) {
+                document.querySelectorAll('.live-dropdown').forEach(d => d.classList.remove('open'));
+            }
+        });
+    };
+
+    function saveDB() { localStorage.setItem('srbThermalKhata', JSON.stringify(db)); }
+
+    function nextPartyId(type) {
+        const prefix = type === 'CREDITOR' ? 'SUP' : (type === 'BANK' ? 'BNK' : (type === 'EXPENSE' ? 'EXP' : 'CUST'));
+        let max = 0;
+        db.parties.forEach(p => {
+            if (p.id && p.id.startsWith(prefix + '-')) {
+                let n = parseInt(p.id.split('-')[1], 10);
+                if (!isNaN(n) && n > max) max = n;
+            }
+        });
+        return `${prefix}-${String(max + 1).padStart(4, '0')}`;
+    }
+
+    function migrateOldParties() {
+        let changed = false;
+        const names = [...new Set(db.entries.map(e => e.name).filter(Boolean))];
+        names.forEach(name => {
+            let p = db.parties.find(x => x.name.toLowerCase() === name.toLowerCase());
+            if (!p) {
+                let grp = db.partyGroups[name] || 'DEBTOR';
+                p = {
+                    id: nextPartyId(grp),
+                    name: name,
+                    nickname: '',
+                    mobile: (db.contacts[name] || '').toString().replace(/\D/g, ''),
+                    type: grp,
+                    village: 'Kurai'
+                };
+                db.parties.push(p);
+                changed = true;
+            }
+            db.entries.forEach(e => {
+                if (!e.partyId && e.name === name) { e.partyId = p.id; changed = true; }
+            });
+        });
+        if (changed) saveDB();
+    }
+
+    function refreshVillageDropdown() {
+        const vf = document.getElementById('villageFilter');
+        const cur = vf.value;
+        const vills = [...new Set(db.parties.map(p => p.village || 'Kurai'))].sort();
+        vf.innerHTML = '<option value="ALL">सभी एरिया / गाँव</option>' + vills.map(v => `<option value="${v}">${v}</option>`).join('');
+        vf.value = vills.includes(cur) ? cur : 'ALL';
+    }
+
+    // --- CUSTOM LIVE AUTOCOMPLETE (WORKS FROM 1ST LETTER, NICKNAME, MOBILE, ID) ---
+    function onPartySearch(side) {
+        const input = document.getElementById('search' + side);
+        const dd = document.getElementById('dd' + side);
+        const pidEl = document.getElementById('pid' + side);
+        const chip = document.getElementById('chip' + side);
+        const q = (input.value || '').trim().toLowerCase();
+        const qDigits = q.replace(/\D/g, '');
+
+        // Reset current selection while typing
+        pidEl.value = '';
+        chip.className = 'party-chip';
+        chip.innerHTML = '';
+
+        let matches = db.parties.filter(p => {
+            if (!q) return true;
+            return (
+                p.name.toLowerCase().includes(q) ||
+                (p.nickname && p.nickname.toLowerCase().includes(q)) ||
+                p.id.toLowerCase().includes(q) ||
+                (p.village && p.village.toLowerCase().includes(q)) ||
+                (qDigits.length > 0 && p.mobile && p.mobile.includes(qDigits))
+            );
+        }).slice(0, 12);
+
+        let html = matches.map(p => `
+            <div class="dd-item" onclick="selectParty('${side}', '${p.id}')">
+                <div>
+                    <div class="dd-name">${p.name}${p.nickname ? ' (' + p.nickname + ')' : ''}</div>
+                    <div class="dd-sub">${p.id} · ${p.type} · ${p.village || 'Kurai'}</div>
+                </div>
+                <div style="font-size:12px; font-weight:700; color:#1e3a8a;">${p.mobile || ''}</div>
+            </div>
+        `).join('');
+
+        html += `<div class="dd-add" onclick="openQuickParty('${side}')">+ Add New Party "${input.value.trim() || ''}"</div>`;
+        dd.innerHTML = html;
+        dd.classList.add('open');
+    }
+
+    function selectParty(side, pid) {
+        const p = db.parties.find(x => x.id === pid);
+        if (!p) return;
+        document.getElementById('pid' + side).value = p.id;
+        document.getElementById('search' + side).value = p.name;
+        document.getElementById('dd' + side).classList.remove('open');
+        const chip = document.getElementById('chip' + side);
+        chip.className = 'party-chip found';
+        chip.innerHTML = `<span>✅ <b>${p.id}</b> · ${p.name}${p.village ? ' (' + p.village + ')' : ''}</span><span>${p.mobile || ''}</span>`;
+    }
+
+    function findPartyExact(q) {
+        const ql = (q || '').trim().toLowerCase();
+        const qd = ql.replace(/\D/g, '');
+        return db.parties.find(p =>
+            p.id.toLowerCase() === ql ||
+            p.name.toLowerCase() === ql ||
+            (qd.length >= 10 && p.mobile && p.mobile.slice(-10) === qd.slice(-10))
+        ) || null;
+    }
+
+    function openQuickParty(side) {
+        document.querySelectorAll('.live-dropdown').forEach(d => d.classList.remove('open'));
+        document.getElementById('qpTargetSide').value = side;
+        document.getElementById('qpType').value = side === 'J' ? 'CREDITOR' : 'DEBTOR';
+        document.getElementById('qpVillage').value = 'Kurai';
+        let typed = (side === 'A' || side === 'J') ? document.getElementById('search' + side).value.trim() : '';
+        if (/^\d{5,}$/.test(typed)) {
+            document.getElementById('qpMob').value = typed;
+            document.getElementById('qpName').value = '';
+        } else {
+            document.getElementById('qpName').value = typed;
+            document.getElementById('qpMob').value = '';
+        }
+        document.getElementById('qpNick').value = '';
+        document.getElementById('modalQuickParty').classList.add('open');
+    }
+
+    function registerParty({ name, nickname, mobile, type, village }) {
+        name = (name || '').trim();
+        mobile = (mobile || '').toString().replace(/\D/g, '');
+        if (!name) { alert('पार्टी का नाम ज़रूरी है'); return null; }
+        if (mobile && mobile.length >= 10) {
+            let exMob = db.parties.find(p => p.mobile && p.mobile.slice(-10) === mobile.slice(-10));
+            if (exMob) { alert(`यह मोबाइल नंबर पहले से ${exMob.id} (${exMob.name}) में सेव है!`); return exMob; }
+        }
+        let exName = db.parties.find(p => p.name.toLowerCase() === name.toLowerCase());
+        if (exName) { alert(`यह नाम पहले से ${exName.id} में मौजूद है!`); return exName; }
+
+        const p = {
+            id: nextPartyId(type || 'DEBTOR'),
+            name,
+            nickname: (nickname || '').trim(),
+            mobile,
+            type: type || 'DEBTOR',
+            village: (village || 'Kurai').trim() || 'Kurai'
+        };
+        db.parties.push(p);
+        if (mobile) db.contacts[name] = mobile;
+        db.partyGroups[name] = p.type;
+        saveDB();
+        refreshVillageDropdown();
+        return p;
+    }
+
+    function saveQuickParty() {
+        const p = registerParty({
+            name: document.getElementById('qpName').value,
+            nickname: document.getElementById('qpNick').value,
+            mobile: document.getElementById('qpMob').value,
+            type: document.getElementById('qpType').value,
+            village: document.getElementById('qpVillage').value
+        });
+        if (!p) return;
+        const side = document.getElementById('qpTargetSide').value;
+        if (side === 'A' || side === 'J') selectParty(side, p.id);
+        closeModals();
+        renderLedgers();
+    }
+
+    function createPartyFromTab() {
+        const p = registerParty({
+            name: document.getElementById('cpName').value,
+            nickname: document.getElementById('cpNick').value,
+            mobile: document.getElementById('cpMob').value,
+            type: document.getElementById('cpType').value,
+            village: document.getElementById('cpVillage').value
+        });
+        if (!p) return;
+        document.getElementById('cpName').value = '';
+        document.getElementById('cpNick').value = '';
+        document.getElementById('cpMob').value = '';
+        alert(`✅ पार्टी बन गई: ${p.id} - ${p.name}`);
+        renderLedgers();
+    }
+
+    // --- POS AUTO-INTEGRATION HOOK (FOR FUTURE MERGING) ---
+    // Call window.SRV_POST_FROM_POS({ billNo, date, name, mobile, amount, mode: 'CASH'|'UPI'|'CREDIT', desc })
+    window.SRV_POST_FROM_POS = function(bill) {
+        if (!bill || !bill.amount) return { ok: false, error: 'Invalid bill' };
+        let p = findPartyExact(bill.mobile || bill.name);
+        if (!p) {
+            p = registerParty({ name: bill.name || 'Cash Customer', mobile: bill.mobile || '', type: 'DEBTOR', village: bill.village || 'Kurai' });
+        }
+        const mode = (bill.mode || 'CASH').toUpperCase();
+        const type = mode === 'CREDIT' ? 'JAVAK' : 'AAVAK'; // Cash/UPI adds to cash/bank, Credit adds Dr to customer ledger
+        const entry = {
+            id: Date.now(),
+            date: bill.date || new Date().toISOString().split('T')[0],
+            time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+            type,
+            partyId: p.id,
+            name: p.name,
+            amount: Number(bill.amount),
+            mode,
+            group: p.type,
+            source: 'POS Bill' + (bill.billNo ? ' #' + bill.billNo : ''),
+            desc: bill.desc || 'POS Sale'
+        };
+        db.entries.push(entry);
+        saveDB();
+        renderSilk();
+        renderCashBook();
+        renderLedgers();
+        return { ok: true, entry };
+    };
+
+    function nav(id, btn) {
+        document.querySelectorAll('.section').forEach(e => e.classList.remove('active'));
+        document.getElementById('section-' + id).classList.add('active');
+        document.querySelectorAll('.ribbon button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        if (id === 'ledgers') renderLedgers();
+        if (id === 'cashbook') renderCashBook();
+    }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+    function fmtDate(d) { if (!d) return ''; let p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; }
+    function syncDates(v) { document.getElementById('dateA').value = v; document.getElementById('dateJ').value = v; renderSilk(); }
+    function saveOpeningCash() {
+        let d = document.getElementById('dateA').value;
+        db.openingCash[d] = parseFloat(document.getElementById('openingCashInput').value) || 0;
+        saveDB(); renderSilk(); renderCashBook();
+    }
+
+    function saveEntry(type) {
+        const side = type === 'AAVAK' ? 'A' : 'J';
+        const d = document.getElementById('date' + side).value;
+        const pid = document.getElementById('pid' + side).value;
+        const amt = parseFloat(document.getElementById('amt' + side).value);
+        const mode = document.getElementById('mode' + side).value;
+        const desc = document.getElementById('desc' + side).value.trim();
+        let p = db.parties.find(x => x.id === pid);
+        if (!p) { openQuickParty(side); return; }
+        if (!amt || amt <= 0) { alert('सही राशि दर्ज करें'); return; }
+        db.entries.push({
+            id: Date.now(),
+            date: d,
+            time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+            type,
+            partyId: p.id,
+            name: p.name,
+            amount: amt,
+            mode,
+            group: p.type,
+            source: p.type === 'EXPENSE' ? 'Shop Expense' : 'Manual Khata',
+            desc
+        });
+        saveDB();
+        document.getElementById('search' + side).value = '';
+        document.getElementById('pid' + side).value = '';
+        document.getElementById('chip' + side).className = 'party-chip';
+        document.getElementById('amt' + side).value = '';
+        document.getElementById('desc' + side).value = '';
+        renderSilk();
+        renderCashBook();
+    }
+
+    function renderSilk() {
+        const d = document.getElementById('dateA').value;
+        document.getElementById('silkDate').innerText = fmtDate(d);
+        const openCash = Number(db.openingCash[d] || 0);
+        document.getElementById('openingCashInput').value = openCash || '';
+        const data = db.entries.filter(e => e.date === d);
+        let taCash = 0, taUpi = 0, tjCash = 0, ha = '', hj = '';
+        data.filter(e => e.type === 'AAVAK').forEach(e => {
+            if ((e.mode || 'CASH') === 'UPI') taUpi += e.amount;
+            else if ((e.mode || 'CASH') === 'CASH') taCash += e.amount;
+            ha += `<tr><td><b>₹${e.amount}</b></td><td>${e.name} <span class="badge">${e.mode || 'CASH'}</span></td><td><button class="btn btn-purple btn-sm" onclick="printReceipt(${e.id}, true)" title="रसीद">🧾</button> <button class="btn btn-blue btn-sm" onclick="editEnt(${e.id})">✎</button> <button class="btn btn-red btn-sm" onclick="delEnt(${e.id})">X</button></td></tr>`;
+        });
+        data.filter(e => e.type === 'JAVAK').forEach(e => {
+            if ((e.mode || 'CASH') === 'CASH') tjCash += e.amount;
+            hj += `<tr><td><b>₹${e.amount}</b></td><td>${e.name} <span class="badge">${e.mode || 'CASH'}</span></td><td><button class="btn btn-purple btn-sm" onclick="printReceipt(${e.id}, true)" title="रसीद">🧾</button> <button class="btn btn-blue btn-sm" onclick="editEnt(${e.id})">✎</button> <button class="btn btn-red btn-sm" onclick="delEnt(${e.id})">X</button></td></tr>`;
+        });
+        document.querySelector('#tblA tbody').innerHTML = ha || '<tr><td colspan="3" style="text-align:center;color:#64748b;">कोई आवक नहीं</td></tr>';
+        document.querySelector('#tblJ tbody').innerHTML = hj || '<tr><td colspan="3" style="text-align:center;color:#64748b;">कोई जावक नहीं</td></tr>';
+        document.getElementById('sumOpen').innerText = '₹' + openCash;
+        document.getElementById('sumAavakCash').innerText = '₹' + taCash;
+        document.getElementById('sumAavakUpi').innerText = '₹' + taUpi;
+        document.getElementById('sumJavakCash').innerText = '₹' + tjCash;
+        document.getElementById('sumClosing').innerText = '₹' + (openCash + taCash - tjCash);
+    }
+
+    function delEnt(id) { if (confirm('यह एंट्री हटाएं?')) { db.entries = db.entries.filter(e => e.id !== id); saveDB(); renderSilk(); renderCashBook(); } }
+    function editEnt(id) {
+        const e = db.entries.find(x => x.id === id);
+        if (!e) return;
+        document.getElementById('editId').value = e.id;
+        document.getElementById('editDate').value = e.date;
+        document.getElementById('editAmt').value = e.amount;
+        document.getElementById('editMode').value = e.mode || 'CASH';
+        document.getElementById('editDesc').value = e.desc || '';
+        document.getElementById('modalEdit').classList.add('open');
+    }
+    function saveEdit() {
+        const id = Number(document.getElementById('editId').value);
+        const e = db.entries.find(x => x.id === id);
+        if (e) {
+            e.date = document.getElementById('editDate').value;
+            e.amount = parseFloat(document.getElementById('editAmt').value) || e.amount;
+            e.mode = document.getElementById('editMode').value;
+            e.desc = document.getElementById('editDesc').value;
+            saveDB(); closeModals(); renderSilk(); renderCashBook();
+        }
+    }
+
+    function renderCashBook() {
+        let cashNet = 0, bankNet = 0, creditNet = 0;
+        db.entries.forEach(e => {
+            const md = e.mode || 'CASH';
+            const sign = e.type === 'AAVAK' ? 1 : -1;
+            if (md === 'CASH') cashNet += sign * e.amount;
+            else if (md === 'UPI') bankNet += sign * e.amount;
+            else creditNet += (e.type === 'JAVAK' ? e.amount : -e.amount);
+        });
+        document.getElementById('cbCashBal').innerText = '₹' + cashNet;
+        document.getElementById('cbBankBal').innerText = '₹' + bankNet;
+        document.getElementById('cbCreditBal').innerText = '₹' + creditNet;
+
+        const df = document.getElementById('jDateFilter').value;
+        const mf = document.getElementById('jModeFilter').value;
+        let list = db.entries.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+        if (df) list = list.filter(e => e.date === df);
+        if (mf !== 'ALL') list = list.filter(e => (e.mode || 'CASH') === mf);
+        document.querySelector('#journalTable tbody').innerHTML = list.map(e => {
+            const md = e.mode || 'CASH';
+            const cls = md === 'UPI' ? 'badge-upi' : (md === 'CREDIT' ? 'badge-credit' : 'badge-cash');
+            return `<tr>
+                <td>${fmtDate(e.date)}<br><small>${e.time || ''}</small></td>
+                <td><span class="badge badge-id">${e.partyId || '-'}</span> <b>${e.name}</b><br><small>${e.desc || ''}</small></td>
+                <td><span class="badge ${cls}">${md}</span><br><small>${e.source || 'Manual Khata'}</small></td>
+                <td style="color:${e.type === 'AAVAK' ? 'green' : 'red'};font-weight:700;">${e.type === 'AAVAK' ? 'जमा (Cr)' : 'उधार (Dr)'}</td>
+                <td><b>₹${e.amount}</b></td>
+                <td><button class="btn btn-purple btn-sm" onclick="printReceipt(${e.id}, true)">🧾</button></td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="6" style="text-align:center;">कोई एंट्री नहीं मिली</td></tr>';
+    }
+
+    function setLedgerGroup(grp, btn) {
+        activeLedgerGroup = grp;
+        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderLedgers();
+    }
+
+    function renderLedgers() {
+        const s = (document.getElementById('searchL').value || '').toLowerCase();
+        const vf = document.getElementById('villageFilter').value;
+        const html = db.parties
+            .filter(p => activeLedgerGroup === 'ALL' || p.type === activeLedgerGroup)
+            .filter(p => vf === 'ALL' || (p.village || 'Kurai') === vf)
+            .filter(p => !s || p.name.toLowerCase().includes(s) || (p.nickname || '').toLowerCase().includes(s) || (p.mobile || '').includes(s) || p.id.toLowerCase().includes(s))
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(p => {
+                const es = db.entries.filter(e => e.partyId === p.id || e.name === p.name);
+                const bal = es.reduce((sum, e) => sum + (e.type === 'JAVAK' ? e.amount : -e.amount), 0);
+                const col = bal > 0 ? 'red' : 'green';
+                const waMsg = encodeURIComponent(`नमस्ते ${p.name} जी,\nश्री राम वस्त्रालय (Bus Stand, Kurai) की तरफ से आपका बकाया हिसाब: ₹${Math.abs(bal)} ${bal > 0 ? 'Dr (देय)' : 'Cr (जमा)'} है।\nधन्यवाद!\nमो.: 7000345744`);
+                const wa = p.mobile ? `<a class="btn-wa" target="_blank" href="https://wa.me/91${p.mobile.slice(-10)}?text=${waMsg}">WA</a>` : '';
+                return `<tr>
+                    <td><span class="badge badge-id">${p.id}</span></td>
+                    <td><b>${p.name}</b>${p.nickname ? ' <small>(' + p.nickname + ')</small>' : ''}<br><small class="badge">${p.type}</small> <small>${p.village || 'Kurai'}</small></td>
+                    <td>${p.mobile || '-'}</td>
+                    <td style="color:${col};font-weight:800;">₹${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}</td>
+                    <td><button class="btn btn-blue btn-sm" onclick="viewLedger('${p.id}')">👁 खाता</button> ${wa}</td>
+                </tr>`;
+            }).join('');
+        document.querySelector('#ledgerTable tbody').innerHTML = html || '<tr><td colspan="5" style="text-align:center;">कोई पार्टी नहीं मिली</td></tr>';
+    }
+
+    function viewLedger(pid) {
+        currentLedgerPid = pid;
+        const p = db.parties.find(x => x.id === pid);
+        if (!p) return;
+        const es = db.entries.filter(e => e.partyId === p.id || e.name === p.name).sort((a, b) => new Date(a.date) - new Date(b.date));
+        let b = 0;
+        const rows = es.map(e => {
+            if (e.type === 'JAVAK') b += e.amount; else b -= e.amount;
+            return `<tr><td>${fmtDate(e.date)}</td><td>${e.type === 'AAVAK' ? e.amount : '-'}</td><td>${e.type === 'JAVAK' ? e.amount : '-'}</td><td><button class="btn btn-purple btn-sm" onclick="printReceipt(${e.id}, true)">🧾</button></td></tr>`;
+        }).join('');
+        document.getElementById('lTitle').innerText = `${p.name} (${p.id})`;
+        document.getElementById('lMeta').innerText = `${p.type} · ${p.village || 'Kurai'} · मो.: ${p.mobile || '-'}`;
+        document.querySelector('#lTable tbody').innerHTML = rows || '<tr><td colspan="4" style="text-align:center;">कोई लेन-देन नहीं</td></tr>';
+        document.getElementById('lBal').innerText = `बकाया: ₹${Math.abs(b)} ${b > 0 ? 'Dr' : 'Cr'}`;
+        document.getElementById('ledgerBridgeStatus').style.display = 'none';
+        document.getElementById('modalLedger').classList.add('open');
+    }
+
+    function addBulkRow(data) {
+        const tr = document.createElement('tr');
+        const t = new Date().toISOString().split('T')[0];
+        tr.innerHTML = `
+            <td><input type="date" class="bd" value="${(data && data.date) || t}" style="margin:0;padding:4px;"></td>
+            <td><input class="bn" value="${(data && data.name) || ''}" placeholder="Name" style="margin:0;padding:4px;"></td>
+            <td><input class="bm" type="number" value="${(data && data.mobile) || ''}" placeholder="Mobile" style="margin:0;padding:4px;"></td>
+            <td><input class="ba" type="number" value="${(data && data.amount) || ''}" placeholder="0" style="margin:0;padding:4px;width:75px;"></td>
+            <td><select class="bt" style="margin:0;padding:4px;"><option value="AAVAK" ${data && data.type === 'JAVAK' ? '' : 'selected'}>आवक</option><option value="JAVAK" ${data && data.type === 'JAVAK' ? 'selected' : ''}>जावक</option></select></td>
+            <td><select class="bmd" style="margin:0;padding:4px;"><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CREDIT">Credit</option></select></td>
+            <td><button class="btn btn-red btn-sm" onclick="this.closest('tr').remove()">X</button></td>`;
+        document.querySelector('#bulkTable tbody').appendChild(tr);
+    }
+
+    function importBulkJson(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = e => {
+            try {
+                let arr = JSON.parse(e.target.result);
+                if (!Array.isArray(arr)) arr = arr.entries || arr.items || [arr];
+                document.querySelector('#bulkTable tbody').innerHTML = '';
+                arr.forEach(item => addBulkRow(item));
+                alert(`✅ ${arr.length} लाइनें टेबल में लोड हो गईं। चेक करके Save All दबाएं।`);
+            } catch (err) {
+                alert('JSON पढ़ने में समस्या: ' + err.message);
+            }
+        };
+        r.readAsText(file);
+    }
+
+    function saveBulkAll() {
+        const rows = document.querySelectorAll('#bulkTable tbody tr');
+        let c = 0;
+        rows.forEach(r => {
+            const d = r.querySelector('.bd').value;
+            const n = r.querySelector('.bn').value.trim();
+            const m = r.querySelector('.bm').value.trim();
+            const a = parseFloat(r.querySelector('.ba').value);
+            const t = r.querySelector('.bt').value;
+            const md = r.querySelector('.bmd').value;
+            if (!n || !a) return;
+            let p = findPartyExact(m || n);
+            if (!p) p = registerParty({ name: n, mobile: m, type: 'DEBTOR', village: 'Kurai' });
+            if (!p) return;
+            db.entries.push({
+                id: Date.now() + c,
+                date: d,
+                time: '00:00',
+                type: t,
+                partyId: p.id,
+                name: p.name,
+                amount: a,
+                mode: md,
+                group: p.type,
+                source: 'Bulk / JSON',
+                desc: 'Bulk Entry'
+            });
+            c++;
+        });
+        if (c > 0) {
+            saveDB(); renderSilk(); renderCashBook(); renderLedgers();
+            alert(`✅ ${c} एंट्रियाँ सेव हो गईं!`);
+        }
+    }
+
+    function getBridgeCfg() {
+        return {
+            localIps: (localStorage.getItem('srvLocalIps') || DEFAULT_LOCAL_IPS).trim(),
+            cloudUrl: (localStorage.getItem('srvCloudUrl') || DEFAULT_CLOUD_URL).trim().replace(/\/+$/, ''),
+            apiKey: (localStorage.getItem('srvSecretKey') || DEFAULT_API_KEY).trim()
+        };
+    }
+    function openBridgeSettings() {
+        const c = getBridgeCfg();
+        document.getElementById('cfgLocalIps').value = c.localIps;
+        document.getElementById('cfgCloudUrl').value = c.cloudUrl;
+        document.getElementById('cfgApiKey').value = c.apiKey;
+        document.getElementById('modalBridge').classList.add('open');
+    }
+    function saveBridgeSettings() {
+        localStorage.setItem('srvLocalIps', document.getElementById('cfgLocalIps').value.trim() || DEFAULT_LOCAL_IPS);
+        localStorage.setItem('srvCloudUrl', document.getElementById('cfgCloudUrl').value.trim() || DEFAULT_CLOUD_URL);
+        localStorage.setItem('srvSecretKey', document.getElementById('cfgApiKey').value.trim() || DEFAULT_API_KEY);
+        closeModals(); alert('Bridge Settings Saved');
+    }
+
+    async function sendTextToBridge(text, statusElId) {
+        const el = document.getElementById(statusElId);
+        if (el) { el.style.display = 'block'; el.style.background = '#fef3c7'; el.style.color = '#92400e'; el.innerText = 'Connecting Bridge...'; }
+        const cfg = getBridgeCfg();
+        const ips = cfg.localIps.split(/[\n,;]+/).map(x => {
+            let s = x.trim().replace(/\/+$/, '');
+            if (!s) return '';
+            if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+            if (!/:\d+$/.test(s)) s += ':8765';
+            return s;
+        }).filter(Boolean);
+        const payload = { printer: 'receipt', text, cut: true, extraFeedMm: 15 };
+        for (const ip of ips) {
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 350);
+                const r = await fetch(ip + '/print/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
+                clearTimeout(timer);
+                if (r.ok) {
+                    if (el) { el.style.background = '#dcfce7'; el.style.color = '#166534'; el.innerText = '✅ Printed via Local (' + ip + ')'; }
+                    return;
+                }
+            } catch (e) {}
+        }
+        try {
+            const cr = await fetch(cfg.cloudUrl + '/push', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-SRV-KEY': cfg.apiKey },
+                body: JSON.stringify(Object.assign({}, payload, { jobId: 'KHT_' + Date.now() }))
+            });
+            if (!cr.ok) throw new Error('HTTP ' + cr.status);
+            if (el) { el.style.background = '#dcfce7'; el.style.color = '#166534'; el.innerText = '✅ Sent via Cloudflare Bridge!'; }
+        } catch (err) {
+            if (el) { el.style.background = '#fee2e2'; el.style.color = '#991b1b'; el.innerText = '❌ Bridge Error: ' + err.message; }
+        }
+    }
+
+    function printReceipt(entryId, viaBridge) {
+        const e = db.entries.find(x => x.id === entryId);
+        if (!e) return;
+        const p = db.parties.find(x => x.id === e.partyId || x.name === e.name);
+        const txt = `SHRI RAM VASTRALAYA\nBus Stand, Kurai | 7000345744\n${e.type === 'AAVAK' ? 'PAYMENT RECEIPT (जमा रसीद)' : 'PAYMENT SLIP (भुगतान पर्ची)'}\n--------------------------------\nDate : ${fmtDate(e.date)} ${e.time || ''}\nID   : ${e.partyId || '-'}\nName : ${e.name}\nMob  : ${(p && p.mobile) || '-'}\nMode : ${e.mode || 'CASH'}\nAmt  : Rs.${e.amount}\nNote : ${e.desc || '-'}\n--------------------------------\nThank You! Visit Again\n\n`;
+        if (viaBridge) { sendTextToBridge(txt, 'silkBridgeStatus'); return; }
+        document.getElementById('print-area').innerHTML = `<pre class="slip-box">${txt}</pre>`;
+        window.print();
+    }
+
+    function printSilk(viaBridge) {
+        const d = document.getElementById('dateA').value;
+        const openCash = Number(db.openingCash[d] || 0);
+        const data = db.entries.filter(e => e.date === d);
+        let ta = 0, tj = 0;
+        data.filter(e => e.type === 'AAVAK' && (e.mode || 'CASH') === 'CASH').forEach(e => ta += e.amount);
+        data.filter(e => e.type === 'JAVAK' && (e.mode || 'CASH') === 'CASH').forEach(e => tj += e.amount);
+        const closing = openCash + ta - tj;
+        if (viaBridge) {
+            let txt = `SHRI RAM VASTRALAYA\nBus Stand, Kurai | 7000345744\nSILK PANNA: ${fmtDate(d)}\n--------------------------------\nOpening: Rs.${openCash}\n--- AAVAK ---\n`;
+            data.filter(e => e.type === 'AAVAK').forEach(e => txt += `${e.name.slice(0,20).padEnd(20)} ${e.amount}\n`);
+            txt += `--- JAVAK ---\n`;
+            data.filter(e => e.type === 'JAVAK').forEach(e => txt += `${e.name.slice(0,20).padEnd(20)} ${e.amount}\n`);
+            txt += `--------------------------------\nCLOSING CASH: Rs.${closing}\n\n`;
+            sendTextToBridge(txt, 'silkBridgeStatus');
+            return;
+        }
+        const aRows = data.filter(e => e.type === 'AAVAK').map(e => `<tr><td>${e.name}</td><td>${e.amount}</td></tr>`).join('');
+        const jRows = data.filter(e => e.type === 'JAVAK').map(e => `<tr><td>${e.name}</td><td>${e.amount}</td></tr>`).join('');
+        document.getElementById('print-area').innerHTML = `<div class="p-header"><div class="p-shop">SHRI RAM VASTRALAYA</div><div class="p-sub">Bus Stand, Kurai | 7000345744 | SILK PANNA: ${fmtDate(d)}</div></div><table class="p-table"><thead><tr><th>आवक (जमा)</th><th>राशि</th><th>जावक (उधार)</th><th>राशि</th></tr></thead><tbody><tr><td colspan="2"><table class="p-table">${aRows}</table></td><td colspan="2"><table class="p-table">${jRows}</table></td></tr></tbody></table><p style="text-align:center;font-weight:bold;">Opening: ₹${openCash} | Cash Aavak: ₹${ta} | Cash Javak: ₹${tj} | Closing: ₹${closing}</p>`;
+        window.print();
+    }
+
+    function printSingleLedger(viaBridge) {
+        const p = db.parties.find(x => x.id === currentLedgerPid);
+        if (!p) return;
+        const es = db.entries.filter(e => e.partyId === p.id || e.name === p.name).sort((a, b) => new Date(a.date) - new Date(b.date));
+        let bal = 0;
+        let txt = `SHRI RAM VASTRALAYA\nBus Stand, Kurai | 7000345744\nLEDGER: ${p.name} (${p.id})\n--------------------------------\n`;
+        es.forEach(e => {
+            if (e.type === 'JAVAK') bal += e.amount; else bal -= e.amount;
+            txt += `${fmtDate(e.date)} Rs.${e.amount} ${e.type === 'JAVAK' ? 'Dr' : 'Cr'}\n`;
+        });
+        txt += `--------------------------------\nBAL: Rs.${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}\n\n`;
+        if (viaBridge) { sendTextToBridge(txt, 'ledgerBridgeStatus'); return; }
+        document.getElementById('print-area').innerHTML = `<pre class="slip-box">${txt}</pre>`;
+        window.print();
+    }
+
+    function printSingleLedgerA4() {
+        const p = db.parties.find(x => x.id === currentLedgerPid);
+        if (!p) return;
+        const es = db.entries.filter(e => e.partyId === p.id || e.name === p.name).sort((a, b) => new Date(a.date) - new Date(b.date));
+        let bal = 0;
+        const rows = es.map(e => {
+            if (e.type === 'JAVAK') bal += e.amount; else bal -= e.amount;
+            return `<tr><td>${fmtDate(e.date)}</td><td>${e.desc || '-'}</td><td>${e.mode || 'CASH'}</td><td>${e.type === 'AAVAK' ? e.amount : ''}</td><td>${e.type === 'JAVAK' ? e.amount : ''}</td></tr>`;
+        }).join('');
+        document.getElementById('print-area').innerHTML = `<div class="p-header"><div class="p-shop">SHRI RAM VASTRALAYA</div><div class="p-sub">Bus Stand, Kurai | 7000345744</div><div><b>${p.name}</b> (${p.id}) · ${p.village || ''} · Mob: ${p.mobile || '-'}</div></div><table class="p-table"><thead><tr><th>Date</th><th>Desc</th><th>Mode</th><th>Cr</th><th>Dr</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4" style="text-align:right;font-weight:bold;">Closing:</td><td style="font-weight:bold;">₹${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}</td></tr></tfoot></table>`;
+        window.print();
+    }
+
+    function printA4FullReport() {
+        let html = `<div class="p-header"><div class="p-shop">SHRI RAM VASTRALAYA</div><div class="p-sub">Bus Stand, Kurai | 7000345744 | FULL LEDGER REPORT</div></div>`;
+        db.parties.forEach(p => {
+            const es = db.entries.filter(e => e.partyId === p.id || e.name === p.name).sort((a, b) => new Date(a.date) - new Date(b.date));
+            if (!es.length) return;
+            let bal = 0;
+            const rows = es.map(e => {
+                if (e.type === 'JAVAK') bal += e.amount; else bal -= e.amount;
+                return `<tr><td>${fmtDate(e.date)}</td><td>${e.desc || '-'}</td><td>${e.type === 'AAVAK' ? e.amount : ''}</td><td>${e.type === 'JAVAK' ? e.amount : ''}</td></tr>`;
+            }).join('');
+            html += `<div style="margin-bottom:14px;"><b>${p.name} (${p.id}) · ${p.village || ''}</b><table class="p-table"><thead><tr><th>Date</th><th>Desc</th><th>Cr</th><th>Dr</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="3" style="text-align:right;font-weight:bold;">Balance:</td><td style="font-weight:bold;">₹${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}</td></tr></tfoot></table></div>`;
+        });
+        document.getElementById('print-area').innerHTML = html;
+        window.print();
+    }
+
+    function dlBackup() {
+        const a = document.createElement('a');
+        a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db, null, 2));
+        a.download = 'SRV_Khata_v3_1_Backup.json';
+        a.click();
+    }
+    function restoreData(i) {
+        const r = new FileReader();
+        r.onload = e => {
+            db = Object.assign({ entries: [], contacts: {}, partyGroups: {}, openingCash: {}, parties: [] }, JSON.parse(e.target.result));
+            saveDB(); location.reload();
+        };
+        r.readAsText(i.files[0]);
+    }
+</script>
+</body>
+</html>
