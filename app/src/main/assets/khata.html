@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shri Ram Vastralaya - Khata v2.0</title>
+    <style>
+        /* --- 1. INTERFACE STYLES (ORIGINAL PRESERVED + CLEAN UPGRADES) --- */
+        :root {
+            --primary: #1e3a8a; --accent: #d97706; --success: #15803d; --danger: #b91c1c;
+            --light: #f3f4f6; --dark: #1f2937;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--light); color: var(--dark); padding-bottom: 60px; margin: 0; }
+
+        header { background: #fff; padding: 10px; text-align: center; border-bottom: 4px solid var(--accent); position: relative; }
+        .shop-name { font-size: 24px; font-weight: 800; color: var(--primary); margin: 0; }
+        .hdr-sub { font-size: 13px; color: #374151; font-weight: 600; }
+        .hdr-gear { position: absolute; right: 10px; top: 10px; background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 14px; cursor: pointer; font-weight: bold; }
+
+        nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 10px; background: var(--primary); position: sticky; top: 0; z-index: 100; }
+        nav button { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 8px 12px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 13px; }
+        nav button.active { background: white; color: var(--primary); }
+
+        .section { display: none; padding: 10px; max-width: 820px; margin: 0 auto; }
+        .section.active { display: block; }
+        .card { background: white; padding: 14px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 14px; }
+
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 8px; font-size: 15px; }
+        .btn { padding: 9px 12px; border: none; border-radius: 4px; color: white; font-weight: bold; cursor: pointer; margin-right: 4px; margin-bottom: 4px; font-size: 13px; }
+        .btn-sm { padding: 5px 8px; font-size: 12px; }
+        .btn-green { background: var(--success); } .btn-red { background: var(--danger); }
+        .btn-blue { background: var(--primary); } .btn-purple { background: #8e44ad; } .btn-orange { background: #e67e22; }
+        .btn-wa { background: #16a34a; color: #fff; text-decoration: none; display: inline-block; padding: 5px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #ddd; padding: 7px 6px; text-align: left; vertical-align: middle; }
+        th { background: #f1f5f9; }
+
+        .silk-box { margin-bottom: 10px; border: 1px solid #ccc; padding: 6px; border-radius: 6px; background: #fff; }
+        .silk-title { text-align: center; color: white; padding: 5px; font-weight: bold; border-radius: 4px; margin-bottom: 4px; }
+
+        .cash-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+        .cash-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 8px; text-align: center; }
+        .cash-box .lbl { font-size: 11px; color: #475569; font-weight: bold; }
+        .cash-box .val { font-size: 18px; font-weight: 900; color: var(--dark); margin-top: 2px; }
+        .cash-box.closing { grid-column: span 2; background: #dcfce7; border-color: #16a34a; }
+
+        .group-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+        .group-pill { padding: 6px 10px; border-radius: 16px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: bold; cursor: pointer; color: #334155; }
+        .group-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; background: #e2e8f0; color: #1e293b; margin-left: 3px; }
+        .badge-cash { background: #dcfce7; color: #166534; }
+        .badge-upi { background: #dbeafe; color: #1e40af; }
+        .badge-credit { background: #fee2e2; color: #991b1b; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.open { display: flex; }
+        .modal-content { background: white; padding: 18px; width: 92%; max-width: 440px; border-radius: 8px; max-height: 92vh; overflow-y: auto; }
+
+        .bridge-status { font-size: 12px; font-weight: bold; padding: 6px; border-radius: 4px; text-align: center; margin-top: 6px; display: none; }
+
+        /* --- 2. PRINT STYLES (GAP & CUTTING FIXED) --- */
+        #print-area { display: none; }
+
+        @media print {
+            #app-interface, .modal { display: none !important; }
+            #print-area { display: block !important; width: 100%; font-family: monospace; color: black; }
+
+            .p-header { text-align: center; border-bottom: 2px dashed black; padding-bottom: 5px; margin-bottom: 10px; }
+            .p-shop { font-size: 20px; font-weight: 900; text-transform: uppercase; }
+            .p-sub { font-size: 12px; }
+
+            .p-container { width: auto; display: table; margin: 0 auto; }
+            .p-table { width: auto; border-collapse: collapse; font-size: 12px; margin: 0 auto; }
+            .p-table th { border-bottom: 1px dashed black; text-align: left; padding: 4px 10px 4px 0; }
+            .p-table td { border-bottom: 1px dotted #999; padding: 4px 10px 4px 0; }
+            .col-name { text-align: left; white-space: nowrap; padding-right: 15px; }
+            .col-amt { text-align: left; font-weight: bold; }
+
+            .p-sec-head { background: #eee; font-weight: bold; text-align: center; padding: 4px; margin-top: 10px; margin-bottom: 5px; border: 1px solid black; }
+            .p-total-box { text-align: center; font-weight: 900; font-size: 16px; margin-top: 5px; padding-top: 5px; border-top: 2px dashed black; }
+
+            .slip-block { border-bottom: 1px dashed black; padding: 8px 0; text-align: center; }
+            .slip-date { font-size: 14px; font-weight: bold; color: #333; }
+            .slip-amt { font-size: 24px; font-weight: 900; display: block; margin: 2px 0; }
+            .slip-type { font-size: 14px; font-style: italic; }
+            .slip-bal { border-top: 3px solid black; border-bottom: 3px solid black; padding: 10px; font-size: 22px; font-weight: 900; margin-top: 10px; text-align: center; }
+
+            @page { size: auto; margin: 5mm; }
+            .a4-table { width: 100%; border-collapse: collapse; border: 1px solid black; font-size: 12px; }
+            .a4-table th, .a4-table td { border: 1px solid black; padding: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<datalist id="partyList"></datalist>
+
+<div id="app-interface">
+    <header>
+        <div class="shop-name">श्री राम वस्त्रालय</div>
+        <div class="hdr-sub">Bus Stand, Kurai | Mobile: 7000345744</div>
+        <button class="hdr-gear" onclick="openBridgeSettings()" title="Bridge Settings">⚙️</button>
+    </header>
+
+    <nav>
+        <button onclick="nav('entry', this)" class="active">Entry</button>
+        <button onclick="nav('journal', this)">Journal</button>
+        <button onclick="nav('ledger', this)">Debtors</button>
+        <button onclick="nav('bulk', this)">Bulk</button>
+        <button onclick="nav('backup', this)">Backup</button>
+    </nav>
+
+    <!-- TAB 1: ENTRY & SILK PANNA (CASH BOOK) -->
+    <div id="section-entry" class="section active">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <div class="card" style="flex:1; min-width:260px; border-top: 4px solid var(--success);">
+                <h3 style="color:var(--success); margin-top:0;">आवक (Receive)</h3>
+                <input type="date" id="dateA" onchange="syncDates(this.value)">
+                <input id="nameA" list="partyList" placeholder="Name">
+                <input id="mobA" type="number" placeholder="Mobile">
+                <input id="amtA" type="number" placeholder="Amount">
+                <select id="modeA">
+                    <option value="CASH">Cash (नकद)</option>
+                    <option value="UPI">UPI / Bank</option>
+                    <option value="CREDIT">Credit (उधार)</option>
+                </select>
+                <select id="groupA">
+                    <option value="DEBTOR">ग्राहक (Sundry Debtors)</option>
+                    <option value="CREDITOR">थोक सप्लायर (Creditors)</option>
+                    <option value="BANK">बैंक / UPI खाता</option>
+                    <option value="EXPENSE">दुकान के खर्च (Expenses)</option>
+                </select>
+                <input id="descA" placeholder="Remark">
+                <button class="btn btn-green" style="width:100%" onclick="save('AAVAK')">Save</button>
+            </div>
+            <div class="card" style="flex:1; min-width:260px; border-top: 4px solid var(--danger);">
+                <h3 style="color:var(--danger); margin-top:0;">जावक (Debit)</h3>
+                <input type="date" id="dateJ" onchange="syncDates(this.value)">
+                <input id="nameJ" list="partyList" placeholder="Name">
+                <input id="mobJ" type="number" placeholder="Mobile">
+                <input id="amtJ" type="number" placeholder="Amount">
+                <select id="modeJ">
+                    <option value="CASH">Cash (नकद)</option>
+                    <option value="UPI">UPI / Bank</option>
+                    <option value="CREDIT">Credit (उधार)</option>
+                </select>
+                <select id="groupJ">
+                    <option value="DEBTOR">ग्राहक (Sundry Debtors)</option>
+                    <option value="CREDITOR">थोक सप्लायर (Creditors)</option>
+                    <option value="BANK">बैंक / UPI खाता</option>
+                    <option value="EXPENSE">दुकान के खर्च (Expenses)</option>
+                </select>
+                <input id="descJ" placeholder="Remark">
+                <button class="btn btn-green" style="width:100%" onclick="save('JAVAK')">Save</button>
+            </div>
+        </div>
+
+        <div class="card" style="background:#fffbeb;">
+            <h3 style="text-align:center; margin-top:0;">Silk Panna (रोकड़ बही): <span id="silkDate"></span></h3>
+
+            <!-- OPENING CASH BALANCE -->
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                <label style="font-size:13px; font-weight:bold; white-space:nowrap;">कल की बाकी (Opening Cash ₹):</label>
+                <input type="number" id="openingCashInput" style="margin-bottom:0; max-width:160px;" placeholder="0" oninput="saveOpeningCash()">
+            </div>
+
+            <div class="cash-summary">
+                <div class="cash-box"><div class="lbl">आज की कुल आवक (नकद/अन्य)</div><div class="val" style="color:var(--success);" id="sumAavak">₹0</div></div>
+                <div class="cash-box"><div class="lbl">आज की कुल जावक</div><div class="val" style="color:var(--danger);" id="sumJavak">₹0</div></div>
+                <div class="cash-box closing"><div class="lbl">आज का क्लोजिंग गल्ला कैश (Opening + आवक − जावक)</div><div class="val" style="color:#166534;" id="sumClosing">₹0</div></div>
+            </div>
+
+            <div class="silk-box">
+                <div class="silk-title" style="background:var(--success)">AAVAK (Jama)</div>
+                <table id="tblA"><thead><tr><th>Amt</th><th>Name</th><th>Act</th></tr></thead><tbody></tbody></table>
+                <div style="text-align:right; font-weight:bold; padding-top:4px;">Total: <span id="totA">0</span></div>
+            </div>
+            <div class="silk-box">
+                <div class="silk-title" style="background:var(--danger)">JAVAK (Udhar)</div>
+                <table id="tblJ"><thead><tr><th>Amt</th><th>Name</th><th>Act</th></tr></thead><tbody></tbody></table>
+                <div style="text-align:right; font-weight:bold; padding-top:4px;">Total: <span id="totJ">0</span></div>
+            </div>
+            <div style="text-align:center;">
+                <button class="btn btn-purple" onclick="printSilk(false)">Print Report (Browser)</button>
+                <button class="btn btn-blue" onclick="printSilk(true)">🖨️ 80mm Print Bridge</button>
+            </div>
+            <div id="silkBridgeStatus" class="bridge-status"></div>
+        </div>
+    </div>
+
+    <!-- TAB 2: UNIFIED JOURNAL (पक्का रोजनामचा) -->
+    <div id="section-journal" class="section">
+        <div class="card">
+            <h3 style="margin-top:0;">पक्का रोजनामचा (Unified Journal)</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                <input type="date" id="jDateFilter" style="flex:1; min-width:140px;" onchange="renderJournal()">
+                <select id="jModeFilter" style="flex:1; min-width:120px;" onchange="renderJournal()">
+                    <option value="ALL">सभी मोड (Cash/UPI/Credit)</option>
+                    <option value="CASH">Cash</option>
+                    <option value="UPI">UPI / Bank</option>
+                    <option value="CREDIT">Credit (उधार)</option>
+                </select>
+                <button class="btn btn-orange btn-sm" onclick="document.getElementById('jDateFilter').value=''; renderJournal();">All Dates</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table id="journalTable">
+                    <thead><tr><th>Date/Time</th><th>Party</th><th>Mode / Source</th><th>Dr/Cr</th><th>Amt</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: LEDGER GROUPS (DEBTORS) -->
+    <div id="section-ledger" class="section">
+        <div class="card">
+            <h3 style="margin-top:0;">खाता-वार लेजर (Account Heads)</h3>
+            <div class="group-pills">
+                <button class="group-pill active" onclick="setLedgerGroup('ALL', this)">सभी</button>
+                <button class="group-pill" onclick="setLedgerGroup('DEBTOR', this)">ग्राहक (Debtors)</button>
+                <button class="group-pill" onclick="setLedgerGroup('CREDITOR', this)">सप्लायर (Creditors)</button>
+                <button class="group-pill" onclick="setLedgerGroup('BANK', this)">बैंक / UPI</button>
+                <button class="group-pill" onclick="setLedgerGroup('EXPENSE', this)">दुकान खर्च</button>
+            </div>
+            <input id="searchL" onkeyup="renderLedger()" placeholder="Search Name...">
+            <div style="overflow-x:auto;">
+                <table id="ledgerTable"><thead><tr><th>Name</th><th>Mob</th><th>Bal</th><th>Act</th></tr></thead><tbody></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: BULK OPENING -->
+    <div id="section-bulk" class="section">
+        <div class="card">
+            <h3>Bulk Opening</h3>
+            <table id="bulkTable"><thead><tr><th>Date</th><th>Name</th><th>Amt</th><th>Type</th><th>X</th></tr></thead><tbody></tbody></table>
+            <button class="btn btn-blue" onclick="addBulk()">+ Row</button>
+            <button class="btn btn-green" onclick="saveBulk()">Save All</button>
+        </div>
+    </div>
+
+    <!-- TAB 5: BACKUP & A4 REPORT -->
+    <div id="section-backup" class="section">
+        <div class="card">
+            <h3>Backup & Restore</h3>
+            <button class="btn btn-blue" onclick="dlBackup()">Download Backup (JSON)</button>
+            <button class="btn btn-orange" onclick="printA4FullReport()">📄 Download A4 Report (PDF)</button>
+            <input type="file" onchange="restoreData(this)" style="margin-top:10px;">
+        </div>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="modalEdit" class="modal">
+    <div class="modal-content">
+        <h3>Edit Entry</h3>
+        <input type="hidden" id="editId">
+        <label>Date</label><input type="date" id="editDate">
+        <label>Name</label><input id="editName" list="partyList">
+        <label>Amount</label><input type="number" id="editAmt">
+        <label>Mode</label>
+        <select id="editMode">
+            <option value="CASH">Cash</option>
+            <option value="UPI">UPI / Bank</option>
+            <option value="CREDIT">Credit</option>
+        </select>
+        <label>Group</label>
+        <select id="editGroup">
+            <option value="DEBTOR">ग्राहक (Debtors)</option>
+            <option value="CREDITOR">सप्लायर (Creditors)</option>
+            <option value="BANK">बैंक / UPI</option>
+            <option value="EXPENSE">दुकान खर्च</option>
+        </select>
+        <label>Desc</label><input id="editDesc">
+        <button class="btn btn-green" onclick="saveEdit()">Update</button>
+        <button class="btn btn-red" onclick="closeModals()">Cancel</button>
+    </div>
+</div>
+
+<!-- SINGLE LEDGER MODAL -->
+<div id="modalLedger" class="modal">
+    <div class="modal-content">
+        <h3 id="lTitle" style="margin-top:0;"></h3>
+        <div style="max-height:280px;overflow-y:auto">
+            <table id="lTable"><thead><tr><th>Date</th><th>Cr (जमा)</th><th>Dr (उधार)</th></tr></thead><tbody></tbody></table>
+        </div>
+        <h3 style="text-align:right" id="lBal"></h3>
+        <button class="btn btn-purple" style="width:100%" onclick="printSingleLedger(false)">Print Parchi (80mm Browser)</button>
+        <button class="btn btn-blue" style="width:100%" onclick="printSingleLedger(true)">🖨️ Print via SRV Bridge (WISELAP)</button>
+        <button class="btn btn-orange" style="width:100%" onclick="printSingleLedgerA4()">📄 Print A4 Statement</button>
+        <button class="btn btn-red" style="width:100%" onclick="closeModals()">Close</button>
+        <div id="ledgerBridgeStatus" class="bridge-status"></div>
+    </div>
+</div>
+
+<!-- BRIDGE SETTINGS MODAL -->
+<div id="modalBridge" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0;">⚙️ SRV Print Bridge Settings</h3>
+        <label>Local Bridge IPs (Comma separated):</label>
+        <input type="text" id="cfgLocalIps" placeholder="192.168.31.216:8765, 10.107.113.89:8765, 127.0.0.1:8765">
+        <label>Cloudflare Relay URL:</label>
+        <input type="text" id="cfgCloudUrl">
+        <label>Secret Key (X-SRV-KEY):</label>
+        <input type="text" id="cfgApiKey">
+        <button class="btn btn-green" onclick="saveBridgeSettings()">Save</button>
+        <button class="btn btn-red" onclick="closeModals()">Close</button>
+    </div>
+</div>
+
+<div id="print-area"></div>
+
+<script>
+    // --- DEFAULT CONFIG (SRV PRINT BRIDGE) ---
+    const DEFAULT_LOCAL_IPS = '192.168.31.216:8765, 10.107.113.89:8765, 127.0.0.1:8765';
+    const DEFAULT_CLOUD_URL = 'https://srv-bridge.g.mittal44.workers.dev';
+    const DEFAULT_API_KEY = 'SRV_KURAI_2026';
+
+    let db = { entries: [], contacts: {}, partyGroups: {}, openingCash: {} };
+    let activeLedgerGroup = 'ALL';
+
+    window.onload = () => {
+        let s = localStorage.getItem('srbThermalKhata');
+        if (s) {
+            db = Object.assign({ entries: [], contacts: {}, partyGroups: {}, openingCash: {} }, JSON.parse(s));
+            if (!db.contacts) db.contacts = {};
+            if (!db.partyGroups) db.partyGroups = {};
+            if (!db.openingCash) db.openingCash = {};
+        }
+        let t = new Date().toISOString().split('T')[0];
+        document.getElementById('dateA').value = t;
+        document.getElementById('dateJ').value = t;
+        document.getElementById('jDateFilter').value = t;
+        updateList();
+        renderSilk();
+        renderLedger();
+        addBulk();
+    };
+
+    function saveDB() { localStorage.setItem('srbThermalKhata', JSON.stringify(db)); }
+    function nav(id, btn) {
+        document.querySelectorAll('.section').forEach(e => e.classList.remove('active'));
+        document.getElementById('section-' + id).classList.add('active');
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        if (id === 'ledger') renderLedger();
+        if (id === 'journal') renderJournal();
+    }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+    function fmtDate(d) { if (!d) return ''; let p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; }
+
+    function getBridgeCfg() {
+        return {
+            localIps: (localStorage.getItem('srvLocalIps') || DEFAULT_LOCAL_IPS).trim(),
+            cloudUrl: (localStorage.getItem('srvCloudUrl') || DEFAULT_CLOUD_URL).trim().replace(/\/+$/, ''),
+            apiKey: (localStorage.getItem('srvSecretKey') || DEFAULT_API_KEY).trim()
+        };
+    }
+
+    function openBridgeSettings() {
+        let cfg = getBridgeCfg();
+        document.getElementById('cfgLocalIps').value = cfg.localIps;
+        document.getElementById('cfgCloudUrl').value = cfg.cloudUrl;
+        document.getElementById('cfgApiKey').value = cfg.apiKey;
+        document.getElementById('modalBridge').classList.add('open');
+    }
+
+    function saveBridgeSettings() {
+        localStorage.setItem('srvLocalIps', document.getElementById('cfgLocalIps').value.trim() || DEFAULT_LOCAL_IPS);
+        localStorage.setItem('srvCloudUrl', document.getElementById('cfgCloudUrl').value.trim() || DEFAULT_CLOUD_URL);
+        localStorage.setItem('srvSecretKey', document.getElementById('cfgApiKey').value.trim() || DEFAULT_API_KEY);
+        closeModals();
+        alert('Bridge Settings Saved');
+    }
+
+    window.syncDates = (v) => {
+        document.getElementById('dateA').value = v;
+        document.getElementById('dateJ').value = v;
+        renderSilk();
+    };
+
+    window.saveOpeningCash = () => {
+        let d = document.getElementById('dateA').value;
+        let v = parseFloat(document.getElementById('openingCashInput').value) || 0;
+        db.openingCash[d] = v;
+        saveDB();
+        renderSilk();
+    };
+
+    window.save = (type) => {
+        let p = type === 'AAVAK' ? 'A' : 'J';
+        let d = document.getElementById('date' + p).value;
+        let n = document.getElementById('name' + p).value.trim();
+        let m = document.getElementById('mob' + p).value.trim();
+        let a = parseFloat(document.getElementById('amt' + p).value);
+        let mode = document.getElementById('mode' + p).value;
+        let group = document.getElementById('group' + p).value;
+        let ds = document.getElementById('desc' + p).value;
+        if (!n || !a) { alert('Name & Amount required'); return; }
+        if (m) db.contacts[n] = m;
+        db.partyGroups[n] = group;
+        db.entries.push({
+            id: Date.now(),
+            date: d,
+            time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+            type,
+            name: n,
+            amount: a,
+            mode,
+            group,
+            source: group === 'EXPENSE' ? 'Shop Expense' : 'Manual Khata',
+            desc: ds
+        });
+        saveDB(); updateList(); renderSilk();
+        document.getElementById('name' + p).value = '';
+        document.getElementById('mob' + p).value = '';
+        document.getElementById('amt' + p).value = '';
+        document.getElementById('desc' + p).value = '';
+        alert('Saved');
+    };
+
+    function updateList() {
+        const l = document.getElementById('partyList');
+        l.innerHTML = '';
+        [...new Set(db.entries.map(e => e.name))].sort().forEach(n => {
+            let o = document.createElement('option');
+            o.value = n;
+            l.appendChild(o);
+        });
+    }
+
+    window.renderSilk = () => {
+        let d = document.getElementById('dateA').value;
+        document.getElementById('silkDate').innerText = fmtDate(d);
+        let openCash = Number(db.openingCash[d] || 0);
+        document.getElementById('openingCashInput').value = openCash || '';
+
+        let data = db.entries.filter(e => e.date === d);
+        let ta = 0, tj = 0, ha = '', hj = '';
+        data.filter(e => e.type === 'AAVAK').forEach(e => {
+            ta += e.amount;
+            let md = e.mode || 'CASH';
+            ha += `<tr><td>${e.amount}</td><td>${e.name}<span class="badge">${md}</span></td><td><button class="btn-blue btn-sm" onclick="editEnt(${e.id})">✎</button><button class="btn-red btn-sm" onclick="del(${e.id})">X</button></td></tr>`;
+        });
+        data.filter(e => e.type === 'JAVAK').forEach(e => {
+            tj += e.amount;
+            let md = e.mode || 'CASH';
+            hj += `<tr><td>${e.amount}</td><td>${e.name}<span class="badge">${md}</span></td><td><button class="btn-blue btn-sm" onclick="editEnt(${e.id})">✎</button><button class="btn-red btn-sm" onclick="del(${e.id})">X</button></td></tr>`;
+        });
+        document.querySelector('#tblA tbody').innerHTML = ha;
+        document.getElementById('totA').innerText = ta;
+        document.querySelector('#tblJ tbody').innerHTML = hj;
+        document.getElementById('totJ').innerText = tj;
+
+        document.getElementById('sumAavak').innerText = '₹' + ta;
+        document.getElementById('sumJavak').innerText = '₹' + tj;
+        document.getElementById('sumClosing').innerText = '₹' + (openCash + ta - tj);
+    };
+
+    window.renderJournal = () => {
+        let df = document.getElementById('jDateFilter').value;
+        let mf = document.getElementById('jModeFilter').value;
+        let list = db.entries.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+        if (df) list = list.filter(e => e.date === df);
+        if (mf !== 'ALL') list = list.filter(e => (e.mode || 'CASH') === mf);
+
+        let html = list.map(e => {
+            let md = e.mode || 'CASH';
+            let bCls = md === 'UPI' ? 'badge-upi' : (md === 'CREDIT' ? 'badge-credit' : 'badge-cash');
+            let src = e.source || 'Manual Khata';
+            return `<tr>
+                <td>${fmtDate(e.date)}<br><small>${e.time || ''}</small></td>
+                <td><b>${e.name}</b><br><small>${e.desc || ''}</small></td>
+                <td><span class="badge ${bCls}">${md}</span><br><small>${src}</small></td>
+                <td style="color:${e.type === 'AAVAK' ? 'green' : 'red'};font-weight:bold;">${e.type === 'AAVAK' ? 'Cr (जमा)' : 'Dr (उधार)'}</td>
+                <td><b>₹${e.amount}</b></td>
+            </tr>`;
+        }).join('');
+        document.querySelector('#journalTable tbody').innerHTML = html || '<tr><td colspan="5" style="text-align:center;">No entries found</td></tr>';
+    };
+
+    window.del = (id) => {
+        if (confirm('Delete?')) {
+            db.entries = db.entries.filter(e => e.id !== id);
+            saveDB(); renderSilk(); renderJournal();
+        }
+    };
+
+    window.editEnt = (id) => {
+        let e = db.entries.find(x => x.id === id);
+        if (e) {
+            document.getElementById('editId').value = e.id;
+            document.getElementById('editDate').value = e.date;
+            document.getElementById('editName').value = e.name;
+            document.getElementById('editAmt').value = e.amount;
+            document.getElementById('editMode').value = e.mode || 'CASH';
+            document.getElementById('editGroup').value = e.group || db.partyGroups[e.name] || 'DEBTOR';
+            document.getElementById('editDesc').value = e.desc || '';
+            document.getElementById('modalEdit').classList.add('open');
+        }
+    };
+
+    window.saveEdit = () => {
+        let id = parseInt(document.getElementById('editId').value);
+        let idx = db.entries.findIndex(x => x.id === id);
+        if (idx > -1) {
+            let n = document.getElementById('editName').value.trim();
+            let grp = document.getElementById('editGroup').value;
+            db.entries[idx].date = document.getElementById('editDate').value;
+            db.entries[idx].name = n;
+            db.entries[idx].amount = parseFloat(document.getElementById('editAmt').value);
+            db.entries[idx].mode = document.getElementById('editMode').value;
+            db.entries[idx].group = grp;
+            db.entries[idx].desc = document.getElementById('editDesc').value;
+            db.partyGroups[n] = grp;
+            saveDB(); closeModals(); renderSilk(); renderJournal();
+        }
+    };
+
+    window.setLedgerGroup = (grp, btn) => {
+        activeLedgerGroup = grp;
+        document.querySelectorAll('.group-pill').forEach(p => p.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderLedger();
+    };
+
+    window.renderLedger = () => {
+        let s = (document.getElementById('searchL').value || '').toLowerCase();
+        let html = '';
+        [...new Set(db.entries.map(e => e.name))].sort().forEach(n => {
+            let grp = db.partyGroups[n] || 'DEBTOR';
+            if (activeLedgerGroup !== 'ALL' && grp !== activeLedgerGroup) return;
+            if (!n.toLowerCase().includes(s)) return;
+            let es = db.entries.filter(e => e.name === n);
+            let bal = es.reduce((a, e) => a + (e.type === 'JAVAK' ? e.amount : -e.amount), 0);
+            let col = bal > 0 ? 'red' : 'green';
+            let mob = db.contacts[n] || '';
+            let cleanMob = mob.replace(/\D/g, '');
+            let waMsg = encodeURIComponent(`नमस्ते ${n} जी,\nश्री राम वस्त्रालय (Bus Stand, Kurai) की तरफ से आपका बकाया हिसाब: ₹${Math.abs(bal)} ${bal > 0 ? 'Dr (देय)' : 'Cr (जमा)'} है।\nकृपया भुगतान करें। धन्यवाद!\nमो.: 7000345744`);
+            let waBtn = cleanMob ? `<a class="btn-wa" target="_blank" href="https://wa.me/91${cleanMob.slice(-10)}?text=${waMsg}">WA</a>` : '';
+            html += `<tr><td><b>${n}</b><br><small class="badge">${grp}</small></td><td>${mob || '-'}</td><td style="color:${col};font-weight:bold;">${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}</td><td><button class="btn-blue btn-sm" onclick="viewL('${n.replace(/'/g, "\\'")}')">👁</button> ${waBtn}</td></tr>`;
+        });
+        document.querySelector('#ledgerTable tbody').innerHTML = html;
+    };
+
+    window.viewL = (n) => {
+        let es = db.entries.filter(e => e.name === n).sort((a, b) => new Date(a.date) - new Date(b.date));
+        let h = '', b = 0;
+        es.forEach(e => {
+            if (e.type === 'JAVAK') b += e.amount; else b -= e.amount;
+            h += `<tr><td>${fmtDate(e.date)}</td><td>${e.type === 'AAVAK' ? e.amount : '-'}</td><td>${e.type === 'JAVAK' ? e.amount : '-'}</td></tr>`;
+        });
+        document.querySelector('#lTable tbody').innerHTML = h;
+        document.getElementById('lTitle').innerText = n;
+        document.getElementById('lBal').innerText = "Bal: ₹" + Math.abs(b) + (b > 0 ? ' Dr' : ' Cr');
+        document.getElementById('ledgerBridgeStatus').style.display = 'none';
+        document.getElementById('modalLedger').classList.add('open');
+    };
+
+    // --- 3. SRV PRINT BRIDGE HELPER (LOCAL FAILOVER -> CLOUDFLARE RELAY) ---
+    async function sendTextToBridge(text, statusElId) {
+        const el = document.getElementById(statusElId);
+        el.style.display = 'block';
+        el.style.background = '#fef3c7';
+        el.style.color = '#92400e';
+        const cfg = getBridgeCfg();
+        const ips = cfg.localIps.split(/[\n,;]+/).map(x => {
+            let s = x.trim().replace(/\/+$/, '');
+            if (!s) return '';
+            if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+            if (!/:\d+$/.test(s)) s += ':8765';
+            return s;
+        }).filter(Boolean);
+
+        const payload = { printer: 'receipt', text: text, cut: true, extraFeedMm: 15 };
+        for (let i = 0; i < ips.length; i++) {
+            el.innerText = 'Checking Local: ' + ips[i] + ' ...';
+            try {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 350);
+                const r = await fetch(ips[i] + '/print/receipt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: ctrl.signal
+                });
+                clearTimeout(t);
+                if (r.ok) {
+                    el.style.background = '#dcfce7'; el.style.color = '#166534';
+                    el.innerText = '✅ Printed via Local (' + ips[i] + ')';
+                    return;
+                }
+            } catch (e) {}
+        }
+        try {
+            el.innerText = 'Sending via Cloudflare Relay...';
+            const cr = await fetch(cfg.cloudUrl + '/push', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-SRV-KEY': cfg.apiKey },
+                body: JSON.stringify(Object.assign({}, payload, { jobId: 'KHT_' + Date.now() }))
+            });
+            if (!cr.ok) throw new Error('HTTP ' + cr.status);
+            el.style.background = '#dcfce7'; el.style.color = '#166534';
+            el.innerText = '✅ Sent via Cloudflare Bridge!';
+        } catch (err) {
+            el.style.background = '#fee2e2'; el.style.color = '#991b1b';
+            el.innerText = '❌ Bridge Error: ' + err.message;
+        }
+    }
+
+    function getHeader() {
+        return `<div class="p-header"><div class="p-shop">SHRI RAM VASTRALAYA</div><div class="p-sub">Bus Stand, Kurai | 7000345744</div></div>`;
+    }
+
+    window.printSilk = (viaBridge) => {
+        let d = document.getElementById('dateA').value;
+        let data = db.entries.filter(e => e.date === d);
+        let openCash = Number(db.openingCash[d] || 0);
+        let totalA = 0; data.filter(e => e.type === 'AAVAK').forEach(e => totalA += e.amount);
+        let totalJ = 0; data.filter(e => e.type === 'JAVAK').forEach(e => totalJ += e.amount);
+        let closing = openCash + totalA - totalJ;
+
+        if (viaBridge) {
+            let txt = `SHRI RAM VASTRALAYA\nBus Stand, Kurai | 7000345744\nDAY REPORT: ${fmtDate(d)}\n--------------------------------\nOpening Cash: Rs.${openCash}\n--- AAVAK (Jama) ---\n`;
+            data.filter(e => e.type === 'AAVAK').forEach(e => txt += `${e.name.slice(0,20).padEnd(20)} ${e.amount}\n`);
+            txt += `Total Aavak: Rs.${totalA}\n--- JAVAK (Udhar) ---\n`;
+            data.filter(e => e.type === 'JAVAK').forEach(e => txt += `${e.name.slice(0,20).padEnd(20)} ${e.amount}\n`);
+            txt += `Total Javak: Rs.${totalJ}\n--------------------------------\nCLOSING CASH: Rs.${closing}\n\n`;
+            sendTextToBridge(txt, 'silkBridgeStatus');
+            return;
+        }
+
+        let content = getHeader() + `<div style="text-align:center; font-weight:bold; margin-bottom:5px;">DAY REPORT: ${fmtDate(d)}</div>`;
+        content += `<div style="text-align:center; font-size:12px; margin-bottom:4px;">Opening Cash: ₹${openCash}</div>`;
+        const genRows = (type) => data.filter(e => e.type === type).map(e => `<tr><td class="col-name">${e.name}</td><td class="col-amt">${e.amount}</td></tr>`).join('');
+        content += `<div class="p-sec-head">JAMA (Aavak)</div><table class="p-table">${genRows('AAVAK')}</table><div class="p-total-box">Total: ${totalA}</div>`;
+        content += `<div class="p-sec-head">UDHAR (Javak)</div><table class="p-table">${genRows('JAVAK')}</table><div class="p-total-box">Total: ${totalJ}</div>`;
+        content += `<div class="p-total-box" style="margin-top:8px;">Closing Cash: ₹${closing}</div>`;
+        document.getElementById('print-area').innerHTML = `<div class="p-container">${content}</div>`;
+        window.print();
+    };
+
+    window.printSingleLedger = (viaBridge) => {
+        let n = document.getElementById('lTitle').innerText;
+        let es = db.entries.filter(e => e.name === n).sort((a, b) => new Date(a.date) - new Date(b.date));
+        let bal = 0;
+
+        if (viaBridge) {
+            let txt = `SHRI RAM VASTRALAYA\nBus Stand, Kurai | 7000345744\nLEDGER: ${n}\n--------------------------------\n`;
+            es.forEach(e => {
+                if (e.type === 'JAVAK') bal += e.amount; else bal -= e.amount;
+                txt += `${fmtDate(e.date)}  Rs.${e.amount}  ${e.type === 'JAVAK' ? 'Dr' : 'Cr'}\n`;
+            });
+            txt += `--------------------------------\nBALANCE: Rs.${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}\n\n`;
+            sendTextToBridge(txt, 'ledgerBridgeStatus');
+            return;
+        }
+
+        let content = getHeader() + `<div style="text-align:center; font-size:20px; font-weight:900; margin-bottom:10px;">${n}</div>`;
+        es.forEach(e => {
+            if (e.type === 'JAVAK') bal += e.amount; else bal -= e.amount;
+            let typeStr = e.type === 'JAVAK' ? 'Udhar (Dr)' : 'Jama (Cr)';
+            content += `<div class="slip-block"><span class="slip-date">${fmtDate(e.date)}</span><span class="slip-amt">₹${e.amount}</span><span class="slip-type">${typeStr}</span></div>`;
+        });
+        content += `<div class="slip-bal">BALANCE: ₹${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}</div>`;
+        document.getElementById('print-area').innerHTML = `<div style="width:100%; max-width:300px; margin:0 auto;">${content}</div>`;
+        window.print();
+    };
+
+    window.printSingleLedgerA4 = () => {
+        let n = document.getElementById('lTitle').innerText;
+        let es = db.entries.filter(e => e.name === n).sort((a, b) => new Date(a.date) - new Date(b.date));
+        let bal = 0, rows = '';
+        es.forEach(e => {
+            if (e.type === 'JAVAK') bal += e.amount; else bal -= e.amount;
+            rows += `<tr><td>${fmtDate(e.date)}</td><td>${e.desc || '-'}</td><td>${e.mode || 'CASH'}</td><td style="text-align:right">${e.type === 'AAVAK' ? e.amount : ''}</td><td style="text-align:right">${e.type === 'JAVAK' ? e.amount : ''}</td></tr>`;
+        });
+        document.getElementById('print-area').innerHTML = `
+            <div style="width:100%; padding:10px;">
+                <div style="text-align:center; margin-bottom:15px;"><h1 style="margin:0;">SHRI RAM VASTRALAYA</h1><div>Bus Stand, Kurai | Mobile: 7000345744</div><h3 style="margin:6px 0;">Account Statement: ${n} (${db.contacts[n] || '-'})</h3></div>
+                <table class="a4-table"><thead><tr><th>Date</th><th>Description</th><th>Mode</th><th>Credit (जमा)</th><th>Debit (उधार)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#ddd; font-weight:bold;"><td colspan="4" style="text-align:right;">Closing Balance:</td><td style="text-align:right;">₹${Math.abs(bal)} ${bal > 0 ? 'Dr' : 'Cr'}</td></tr></tfoot></table>
+            </div>`;
+        window.print();
+    };
+
+    window.printA4FullReport = () => {
+        let today = new Date().toLocaleDateString('en-GB');
+        let html = `<div style="text-align:center; margin-bottom:20px;"><h1 style="margin:0;">SHRI RAM VASTRALAYA</h1><div>Bus Stand, Kurai | Mobile: 7000345744</div><div>FULL LEDGER REPORT - ${today}</div></div>`;
+        let uniqueNames = [...new Set(db.entries.map(e => e.name))].sort();
+        uniqueNames.forEach(name => {
+            let entries = db.entries.filter(e => e.name === name).sort((a, b) => new Date(a.date) - new Date(b.date));
+            let balance = 0, rows = '';
+            entries.forEach(e => {
+                if (e.type === 'JAVAK') balance += e.amount; else balance -= e.amount;
+                rows += `<tr><td>${fmtDate(e.date)}</td><td>${e.desc || '-'}</td><td style="text-align:right">${e.type === 'AAVAK' ? e.amount : ''}</td><td style="text-align:right">${e.type === 'JAVAK' ? e.amount : ''}</td></tr>`;
+            });
+            html += `<div style="margin-bottom:20px; border:1px solid #000; padding:10px;"><div style="background:#eee; padding:5px; font-weight:bold; font-size:15px; border-bottom:1px solid #000;">Party: ${name} (Mob: ${db.contacts[name] || ''})</div><table class="a4-table"><thead><tr><th width="15%">Date</th><th>Desc</th><th width="15%">Credit</th><th width="15%">Debit</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#ddd; font-weight:bold;"><td colspan="3" style="text-align:right">Closing Balance:</td><td style="text-align:right">₹${Math.abs(balance)} ${balance > 0 ? 'Dr' : 'Cr'}</td></tr></tfoot></table></div>`;
+        });
+        document.getElementById('print-area').innerHTML = `<div style="width:100%;">${html}</div>`;
+        window.print();
+    };
+
+    window.addBulk = () => {
+        let tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="date" class="bd"></td><td><input class="bn" list="partyList"></td><td><input type="number" class="ba"></td><td><select class="bt"><option value="AAVAK">Jama</option><option value="JAVAK">Udhar</option></select></td><td><button onclick="this.closest('tr').remove()">X</button></td>`;
+        document.querySelector('#bulkTable tbody').appendChild(tr);
+    };
+    window.saveBulk = () => {
+        let rows = document.querySelectorAll('#bulkTable tbody tr');
+        let c = 0;
+        rows.forEach(r => {
+            let d = r.querySelector('.bd').value, n = r.querySelector('.bn').value, a = parseFloat(r.querySelector('.ba').value), t = r.querySelector('.bt').value;
+            if (n && a) {
+                db.entries.push({ id: Date.now() + c, date: d, name: n, amount: a, type: t, mode: 'CASH', group: 'DEBTOR', source: 'Opening Balance', desc: 'Opening' });
+                c++;
+            }
+        });
+        if (c > 0) { saveDB(); updateList(); renderSilk(); alert(c + ' Saved'); }
+    };
+
+    window.dlBackup = () => {
+        const a = document.createElement('a');
+        a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db, null, 2));
+        a.download = 'SRV_Khata_Backup.json';
+        a.click();
+    };
+    window.restoreData = (i) => {
+        const r = new FileReader();
+        r.onload = e => {
+            db = Object.assign({ entries: [], contacts: {}, partyGroups: {}, openingCash: {} }, JSON.parse(e.target.result));
+            saveDB();
+            location.reload();
+        };
+        r.readAsText(i.files[0]);
+    };
+</script>
+</body>
+</html>
