@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Shri Ram Vastralaya - Khata v3.0</title>
+    <title>Shri Ram Vastralaya - Khata v3.1</title>
     <style>
         :root {
             --primary: #1e3a8a; --primary-dark: #172554; --accent: #d97706;
@@ -13,7 +13,6 @@
         * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding-bottom: 50px; }
 
-        /* --- MS OFFICE / TALLY STYLE TOP RIBBON --- */
         .app-topbar {
             background: var(--primary-dark); color: #fff;
             display: flex; align-items: center; justify-content: space-between;
@@ -37,7 +36,6 @@
         .ribbon button.active { background: #dbeafe; color: var(--primary); border-color: #93c5fd; }
         .ribbon-spacer { flex: 1; }
 
-        /* --- SECTIONS & CARDS --- */
         .section { display: none; padding: 10px; max-width: 1100px; margin: 0 auto; }
         .section.active { display: block; }
         .card {
@@ -46,12 +44,11 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.06);
         }
 
-        /* --- SIDE-BY-SIDE ENTRY GRID --- */
         .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
         @media (max-width: 680px) { .entry-grid { grid-template-columns: 1fr; } }
         .entry-box {
             background: #fff; border: 1.5px solid var(--border);
-            border-radius: 6px; padding: 10px;
+            border-radius: 6px; padding: 10px; position: relative;
         }
         .entry-box.aavak { border-top: 4px solid var(--success); }
         .entry-box.javak { border-top: 4px solid var(--danger); }
@@ -65,17 +62,39 @@
         }
         input:focus, select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
 
-        .search-party-wrap { display: flex; gap: 5px; align-items: flex-start; }
+        /* --- CUSTOM LIVE SEARCH DROPDOWN --- */
+        .search-party-wrap { position: relative; display: flex; gap: 5px; align-items: flex-start; }
+        .search-party-wrap .input-box { position: relative; flex: 1; }
         .search-party-wrap input { margin-bottom: 4px; }
+        .live-dropdown {
+            display: none; position: absolute; left: 0; right: 0; top: 100%;
+            background: #fff; border: 1.5px solid var(--primary);
+            border-top: none; border-radius: 0 0 6px 6px;
+            max-height: 220px; overflow-y: auto; z-index: 500;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+        }
+        .live-dropdown.open { display: block; }
+        .dd-item {
+            padding: 8px 10px; border-bottom: 1px solid #e2e8f0;
+            cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            font-size: 13px;
+        }
+        .dd-item:hover, .dd-item:active { background: #dbeafe; }
+        .dd-item .dd-name { font-weight: 700; color: #111827; }
+        .dd-item .dd-sub { font-size: 11px; color: #475569; }
+        .dd-add {
+            padding: 9px 10px; background: #fef3c7; color: #92400e;
+            font-weight: 800; font-size: 13px; cursor: pointer; text-align: center;
+            border-top: 1px solid #fcd34d;
+        }
+
         .party-chip {
-            font-size: 11px; padding: 4px 7px; border-radius: 4px;
+            font-size: 11px; padding: 5px 8px; border-radius: 4px;
             background: #f1f5f9; border: 1px solid #cbd5e1; margin-bottom: 6px;
             display: none; justify-content: space-between; align-items: center;
         }
         .party-chip.found { display: flex; background: #dcfce7; border-color: #86efac; color: #166534; }
-        .party-chip.notfound { display: flex; background: #fef3c7; border-color: #fcd34d; color: #92400e; }
 
-        /* --- BUTTONS --- */
         .btn { padding: 7px 11px; border: none; border-radius: 4px; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; }
         .btn-sm { padding: 4px 7px; font-size: 11px; }
         .btn-green { background: var(--success); }
@@ -85,7 +104,6 @@
         .btn-orange { background: #ea580c; }
         .btn-wa { background: #16a34a; color: #fff; text-decoration: none; padding: 4px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block; }
 
-        /* --- A4 SILK PANNA PREVIEW SHEET --- */
         .a4-sheet {
             background: #fffdf7; border: 2px solid #334155;
             border-radius: 4px; padding: 14px; margin: 0 auto;
@@ -101,15 +119,14 @@
         .silk-pane-title.a { background: var(--success); }
         .silk-pane-title.j { background: var(--danger); }
         .silk-footer {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
             margin-top: 10px; padding-top: 8px; border-top: 2px dashed #475569;
         }
-        @media (max-width: 600px) { .silk-footer { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 720px) { .silk-footer { grid-template-columns: 1fr 1fr; } }
         .stat-pill { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px; text-align: center; }
         .stat-pill .lbl { font-size: 10px; font-weight: 700; color: #475569; }
-        .stat-pill .val { font-size: 16px; font-weight: 900; }
+        .stat-pill .val { font-size: 15px; font-weight: 900; }
 
-        /* --- TABLES & BADGES --- */
         table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         th, td { border: 1px solid #cbd5e1; padding: 6px 5px; text-align: left; vertical-align: middle; }
         th { background: #f1f5f9; font-weight: 700; }
@@ -123,13 +140,11 @@
         .pill { padding: 5px 10px; border-radius: 16px; border: 1px solid #94a3b8; background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; color: #334155; }
         .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-        /* --- MODALS --- */
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; justify-content: center; align-items: center; }
         .modal.open { display: flex; }
         .modal-content { background: #fff; width: 94%; max-width: 460px; max-height: 92vh; overflow-y: auto; border-radius: 6px; padding: 16px; border-top: 4px solid var(--primary); }
         .bridge-status { font-size: 12px; font-weight: 700; padding: 6px; border-radius: 4px; text-align: center; margin-top: 6px; display: none; }
 
-        /* --- PRINT STYLES --- */
         #print-area { display: none; }
         @media print {
             #app-shell, .modal { display: none !important; }
@@ -146,7 +161,6 @@
 </head>
 <body>
 
-<datalist id="partySearchList"></datalist>
 <datalist id="villageList">
     <option value="Kurai">
     <option value="Patan">
@@ -158,16 +172,14 @@
 </datalist>
 
 <div id="app-shell">
-    <!-- TOP TITLE BAR -->
     <div class="app-topbar">
         <div class="app-brand">
             <span class="shop-title">श्री राम वस्त्रालय</span>
             <span class="shop-meta">Bus Stand, Kurai | मो.: 7000345744</span>
         </div>
-        <div style="font-size:11px; font-weight:700;">SRV Khata v3.0</div>
+        <div style="font-size:11px; font-weight:700;">SRV Khata v3.1</div>
     </div>
 
-    <!-- MS OFFICE STYLE RIBBON BAR -->
     <nav class="ribbon">
         <button onclick="nav('entry', this)" class="active">📝 Entry (आवक-जावक)</button>
         <button onclick="nav('cashbook', this)">📒 रोकड़ बही</button>
@@ -179,18 +191,21 @@
         <button onclick="openBridgeSettings()" title="SRV Print Bridge">⚙️ Bridge</button>
     </nav>
 
-    <!-- 1. ENTRY PAGE (SIDE-BY-SIDE + A4 SILK PANNA) -->
+    <!-- 1. ENTRY PAGE -->
     <div id="section-entry" class="section active">
         <div class="entry-grid">
-            <!-- AAVAK (LEFT) -->
+            <!-- AAVAK -->
             <div class="entry-box aavak">
                 <h3 style="color:var(--success);">
                     <span>आवक (Receive / जमा)</span>
                     <input type="date" id="dateA" style="width:auto; margin:0; padding:3px 6px; font-size:12px;" onchange="syncDates(this.value)">
                 </h3>
-                <label class="mini">पार्टी खोजें (नाम / निकनेम / मोबाइल नंबर)</label>
+                <label class="mini">पार्टी खोजें (1-2 अक्षर / निकनेम / मोबाइल / ID)</label>
                 <div class="search-party-wrap">
-                    <input id="searchA" list="partySearchList" placeholder="नाम या मोबाइल लिखें..." oninput="onPartyInput('A')">
+                    <div class="input-box">
+                        <input id="searchA" autocomplete="off" placeholder="जैसे: G, Ga, मोबाइल या ID..." oninput="onPartySearch('A')" onfocus="onPartySearch('A')">
+                        <div id="ddA" class="live-dropdown"></div>
+                    </div>
                     <button type="button" class="btn btn-blue" style="white-space:nowrap;" onclick="openQuickParty('A')">+ नया</button>
                 </div>
                 <div id="chipA" class="party-chip"></div>
@@ -215,15 +230,18 @@
                 <button class="btn btn-green" style="width:100%; font-size:14px;" onclick="saveEntry('AAVAK')">✓ आवक सेव करें</button>
             </div>
 
-            <!-- JAVAK (RIGHT) -->
+            <!-- JAVAK -->
             <div class="entry-box javak">
                 <h3 style="color:var(--danger);">
                     <span>जावक (Payment / उधार)</span>
                     <input type="date" id="dateJ" style="width:auto; margin:0; padding:3px 6px; font-size:12px;" onchange="syncDates(this.value)">
                 </h3>
-                <label class="mini">पार्टी खोजें (नाम / निकनेम / मोबाइल नंबर)</label>
+                <label class="mini">पार्टी खोजें (1-2 अक्षर / निकनेम / मोबाइल / ID)</label>
                 <div class="search-party-wrap">
-                    <input id="searchJ" list="partySearchList" placeholder="नाम या मोबाइल लिखें..." oninput="onPartyInput('J')">
+                    <div class="input-box">
+                        <input id="searchJ" autocomplete="off" placeholder="जैसे: G, Ga, मोबाइल या ID..." oninput="onPartySearch('J')" onfocus="onPartySearch('J')">
+                        <div id="ddJ" class="live-dropdown"></div>
+                    </div>
                     <button type="button" class="btn btn-blue" style="white-space:nowrap;" onclick="openQuickParty('J')">+ नया</button>
                 </div>
                 <div id="chipJ" class="party-chip"></div>
@@ -249,7 +267,7 @@
             </div>
         </div>
 
-        <!-- A4 SILK PANNA PREVIEW -->
+        <!-- A4 SILK PANNA -->
         <div class="a4-sheet">
             <div class="a4-sheet-head">
                 <div class="h-shop">श्री राम वस्त्रालय — सिल्क पन्ना</div>
@@ -279,18 +297,24 @@
 
             <div class="silk-footer">
                 <div class="stat-pill"><div class="lbl">कल की बाकी</div><div class="val" id="sumOpen">₹0</div></div>
-                <div class="stat-pill"><div class="lbl">आज की आवक</div><div class="val" style="color:var(--success);" id="sumAavak">₹0</div></div>
-                <div class="stat-pill"><div class="lbl">आज की जावक</div><div class="val" style="color:var(--danger);" id="sumJavak">₹0</div></div>
-                <div class="stat-pill" style="background:#dcfce7; border-color:#16a34a;"><div class="lbl">आज की क्लोजिंग रोकड़</div><div class="val" style="color:#166534;" id="sumClosing">₹0</div></div>
+                <div class="stat-pill"><div class="lbl">आज की आवक (Cash)</div><div class="val" style="color:var(--success);" id="sumAavakCash">₹0</div></div>
+                <div class="stat-pill"><div class="lbl">आज की आवक (UPI/Bank)</div><div class="val" style="color:#1e40af;" id="sumAavakUpi">₹0</div></div>
+                <div class="stat-pill"><div class="lbl">आज की जावक (Cash)</div><div class="val" style="color:var(--danger);" id="sumJavakCash">₹0</div></div>
+                <div class="stat-pill" style="background:#dcfce7; border-color:#16a34a;"><div class="lbl">क्लोजिंग गल्ला कैश</div><div class="val" style="color:#166534;" id="sumClosing">₹0</div></div>
             </div>
             <div id="silkBridgeStatus" class="bridge-status"></div>
         </div>
     </div>
 
-    <!-- 2. CASH BOOK (रोकड़ बही / UNIFIED JOURNAL) -->
+    <!-- 2. CASH BOOK & BANK BALANCE -->
     <div id="section-cashbook" class="section">
         <div class="card">
-            <h3 style="margin-top:0;">📒 रोकड़ बही एवं पक्का रोजनामचा (Cash Book & Journal)</h3>
+            <h3 style="margin-top:0;">📒 रोकड़ बही एवं बैंक बैलेंस (Cash Book & Unified Journal)</h3>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:10px;">
+                <div class="stat-pill" style="background:#dcfce7; border-color:#16a34a;"><div class="lbl">कुल गल्ला नकद (Cash In Hand)</div><div class="val" style="color:#166534;" id="cbCashBal">₹0</div></div>
+                <div class="stat-pill" style="background:#dbeafe; border-color:#2563eb;"><div class="lbl">बैंक / UPI बैलेंस</div><div class="val" style="color:#1e40af;" id="cbBankBal">₹0</div></div>
+                <div class="stat-pill" style="background:#fee2e2; border-color:#dc2626;"><div class="lbl">कुल उधारी (Credit Net)</div><div class="val" style="color:#991b1b;" id="cbCreditBal">₹0</div></div>
+            </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
                 <input type="date" id="jDateFilter" style="width:auto; flex:1; min-width:140px;" onchange="renderCashBook()">
                 <select id="jModeFilter" style="width:auto; flex:1; min-width:130px;" onchange="renderCashBook()">
@@ -310,7 +334,7 @@
         </div>
     </div>
 
-    <!-- 3. LEDGERS (WITH GROUP & VILLAGE FILTER) -->
+    <!-- 3. LEDGERS -->
     <div id="section-ledgers" class="section">
         <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
@@ -337,7 +361,7 @@
         </div>
     </div>
 
-    <!-- 4. CREATE PARTY (DEDICATED TAB) -->
+    <!-- 4. CREATE PARTY -->
     <div id="section-party" class="section">
         <div class="card" style="max-width:560px; margin:0 auto;">
             <h3 style="margin-top:0;">➕ नया खाता बनाएं (Create Party with Unique ID)</h3>
@@ -357,7 +381,7 @@
                 </div>
             </div>
             <label class="mini">पूरा नाम *</label>
-            <input id="cpName" placeholder="जैसे: राजेश अग्रवाल">
+            <input id="cpName" placeholder="जैसे: गौरव अग्रवाल">
             <div class="form-row">
                 <div>
                     <label class="mini">निकनेम / उपनाम</label>
@@ -379,7 +403,7 @@
             <div style="background:#f1f5f9; border:1px dashed #64748b; padding:10px; border-radius:6px; margin-bottom:10px;">
                 <label class="mini" style="font-size:12px;">JSON फ़ाइल अपलोड करें (सीधे नीचे टेबल में कन्वर्ट हो जाएगी):</label>
                 <input type="file" accept=".json,application/json" onchange="importBulkJson(this)" style="margin-bottom:4px;">
-                <small style="color:#475569;">सपोर्टेड फ़ील्ड: <code>date, name, mobile, amount, type (AAVAK/JAVAK), mode, group, village, desc</code></small>
+                <small style="color:#475569;">सपोर्टेड फ़ील्ड: <code>date, name, mobile, amount, type (AAVAK/JAVAK), mode, source, desc</code></small>
             </div>
             <div style="overflow-x:auto;">
                 <table id="bulkTable">
@@ -406,7 +430,7 @@
     </div>
 </div>
 
-<!-- INLINE QUICK ADD PARTY MODAL -->
+<!-- QUICK ADD PARTY MODAL -->
 <div id="modalQuickParty" class="modal">
     <div class="modal-content">
         <h3 style="margin-top:0;">➕ तुरंत नई पार्टी जोड़ें</h3>
@@ -521,10 +545,17 @@
         document.getElementById('dateA').value = t;
         document.getElementById('dateJ').value = t;
         document.getElementById('jDateFilter').value = t;
-        refreshPartyDatalist();
+        refreshVillageDropdown();
         renderSilk();
         renderLedgers();
+        renderCashBook();
         addBulkRow();
+
+        document.addEventListener('click', (ev) => {
+            if (!ev.target.closest('.input-box')) {
+                document.querySelectorAll('.live-dropdown').forEach(d => d.classList.remove('open'));
+            }
+        });
     };
 
     function saveDB() { localStorage.setItem('srbThermalKhata', JSON.stringify(db)); }
@@ -566,16 +597,7 @@
         if (changed) saveDB();
     }
 
-    function refreshPartyDatalist() {
-        const dl = document.getElementById('partySearchList');
-        dl.innerHTML = '';
-        db.parties.forEach(p => {
-            const label = `${p.name}${p.nickname ? ' (' + p.nickname + ')' : ''}${p.mobile ? ' - ' + p.mobile : ''} [${p.id}]`;
-            const o = document.createElement('option');
-            o.value = label;
-            dl.appendChild(o);
-        });
-        // Update village dropdown
+    function refreshVillageDropdown() {
         const vf = document.getElementById('villageFilter');
         const cur = vf.value;
         const vills = [...new Set(db.parties.map(p => p.village || 'Kurai'))].sort();
@@ -583,51 +605,74 @@
         vf.value = vills.includes(cur) ? cur : 'ALL';
     }
 
-    function findParty(query) {
-        let q = (query || '').trim();
-        if (!q) return null;
-        // 1. Exact ID match inside [ID]
-        let m = q.match(/\[([A-Z]+-\d+)\]/);
-        if (m) {
-            let byId = db.parties.find(p => p.id === m[1]);
-            if (byId) return byId;
-        }
-        let ql = q.toLowerCase();
-        let qDigits = q.replace(/\D/g, '');
+    // --- CUSTOM LIVE AUTOCOMPLETE (WORKS FROM 1ST LETTER, NICKNAME, MOBILE, ID) ---
+    function onPartySearch(side) {
+        const input = document.getElementById('search' + side);
+        const dd = document.getElementById('dd' + side);
+        const pidEl = document.getElementById('pid' + side);
+        const chip = document.getElementById('chip' + side);
+        const q = (input.value || '').trim().toLowerCase();
+        const qDigits = q.replace(/\D/g, '');
+
+        // Reset current selection while typing
+        pidEl.value = '';
+        chip.className = 'party-chip';
+        chip.innerHTML = '';
+
+        let matches = db.parties.filter(p => {
+            if (!q) return true;
+            return (
+                p.name.toLowerCase().includes(q) ||
+                (p.nickname && p.nickname.toLowerCase().includes(q)) ||
+                p.id.toLowerCase().includes(q) ||
+                (p.village && p.village.toLowerCase().includes(q)) ||
+                (qDigits.length > 0 && p.mobile && p.mobile.includes(qDigits))
+            );
+        }).slice(0, 12);
+
+        let html = matches.map(p => `
+            <div class="dd-item" onclick="selectParty('${side}', '${p.id}')">
+                <div>
+                    <div class="dd-name">${p.name}${p.nickname ? ' (' + p.nickname + ')' : ''}</div>
+                    <div class="dd-sub">${p.id} · ${p.type} · ${p.village || 'Kurai'}</div>
+                </div>
+                <div style="font-size:12px; font-weight:700; color:#1e3a8a;">${p.mobile || ''}</div>
+            </div>
+        `).join('');
+
+        html += `<div class="dd-add" onclick="openQuickParty('${side}')">+ Add New Party "${input.value.trim() || ''}"</div>`;
+        dd.innerHTML = html;
+        dd.classList.add('open');
+    }
+
+    function selectParty(side, pid) {
+        const p = db.parties.find(x => x.id === pid);
+        if (!p) return;
+        document.getElementById('pid' + side).value = p.id;
+        document.getElementById('search' + side).value = p.name;
+        document.getElementById('dd' + side).classList.remove('open');
+        const chip = document.getElementById('chip' + side);
+        chip.className = 'party-chip found';
+        chip.innerHTML = `<span>✅ <b>${p.id}</b> · ${p.name}${p.village ? ' (' + p.village + ')' : ''}</span><span>${p.mobile || ''}</span>`;
+    }
+
+    function findPartyExact(q) {
+        const ql = (q || '').trim().toLowerCase();
+        const qd = ql.replace(/\D/g, '');
         return db.parties.find(p =>
             p.id.toLowerCase() === ql ||
             p.name.toLowerCase() === ql ||
-            (p.nickname && p.nickname.toLowerCase() === ql) ||
-            (qDigits.length >= 6 && p.mobile && p.mobile.includes(qDigits))
+            (qd.length >= 10 && p.mobile && p.mobile.slice(-10) === qd.slice(-10))
         ) || null;
     }
 
-    function onPartyInput(side) {
-        const val = document.getElementById('search' + side).value;
-        const chip = document.getElementById('chip' + side);
-        const pidEl = document.getElementById('pid' + side);
-        if (!val.trim()) {
-            chip.className = 'party-chip'; chip.innerHTML = ''; pidEl.value = '';
-            return;
-        }
-        const p = findParty(val);
-        if (p) {
-            pidEl.value = p.id;
-            chip.className = 'party-chip found';
-            chip.innerHTML = `<span>✅ <b>${p.id}</b> · ${p.name}${p.village ? ' (' + p.village + ')' : ''}</span><span>${p.mobile || ''}</span>`;
-        } else {
-            pidEl.value = '';
-            chip.className = 'party-chip notfound';
-            chip.innerHTML = `<span>पार्टी नहीं मिली</span><button type="button" class="btn btn-blue btn-sm" onclick="openQuickParty('${side}')">+ Add New</button>`;
-        }
-    }
-
     function openQuickParty(side) {
+        document.querySelectorAll('.live-dropdown').forEach(d => d.classList.remove('open'));
         document.getElementById('qpTargetSide').value = side;
         document.getElementById('qpType').value = side === 'J' ? 'CREDITOR' : 'DEBTOR';
         document.getElementById('qpVillage').value = 'Kurai';
         let typed = (side === 'A' || side === 'J') ? document.getElementById('search' + side).value.trim() : '';
-        if (/^\d{6,}$/.test(typed)) {
+        if (/^\d{5,}$/.test(typed)) {
             document.getElementById('qpMob').value = typed;
             document.getElementById('qpName').value = '';
         } else {
@@ -642,7 +687,6 @@
         name = (name || '').trim();
         mobile = (mobile || '').toString().replace(/\D/g, '');
         if (!name) { alert('पार्टी का नाम ज़रूरी है'); return null; }
-        // Prevent duplicate by mobile or exact name
         if (mobile && mobile.length >= 10) {
             let exMob = db.parties.find(p => p.mobile && p.mobile.slice(-10) === mobile.slice(-10));
             if (exMob) { alert(`यह मोबाइल नंबर पहले से ${exMob.id} (${exMob.name}) में सेव है!`); return exMob; }
@@ -662,7 +706,7 @@
         if (mobile) db.contacts[name] = mobile;
         db.partyGroups[name] = p.type;
         saveDB();
-        refreshPartyDatalist();
+        refreshVillageDropdown();
         return p;
     }
 
@@ -676,10 +720,7 @@
         });
         if (!p) return;
         const side = document.getElementById('qpTargetSide').value;
-        if (side === 'A' || side === 'J') {
-            document.getElementById('search' + side).value = `${p.name}${p.mobile ? ' - ' + p.mobile : ''} [${p.id}]`;
-            onPartyInput(side);
-        }
+        if (side === 'A' || side === 'J') selectParty(side, p.id);
         closeModals();
         renderLedgers();
     }
@@ -700,6 +741,37 @@
         renderLedgers();
     }
 
+    // --- POS AUTO-INTEGRATION HOOK (FOR FUTURE MERGING) ---
+    // Call window.SRV_POST_FROM_POS({ billNo, date, name, mobile, amount, mode: 'CASH'|'UPI'|'CREDIT', desc })
+    window.SRV_POST_FROM_POS = function(bill) {
+        if (!bill || !bill.amount) return { ok: false, error: 'Invalid bill' };
+        let p = findPartyExact(bill.mobile || bill.name);
+        if (!p) {
+            p = registerParty({ name: bill.name || 'Cash Customer', mobile: bill.mobile || '', type: 'DEBTOR', village: bill.village || 'Kurai' });
+        }
+        const mode = (bill.mode || 'CASH').toUpperCase();
+        const type = mode === 'CREDIT' ? 'JAVAK' : 'AAVAK'; // Cash/UPI adds to cash/bank, Credit adds Dr to customer ledger
+        const entry = {
+            id: Date.now(),
+            date: bill.date || new Date().toISOString().split('T')[0],
+            time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+            type,
+            partyId: p.id,
+            name: p.name,
+            amount: Number(bill.amount),
+            mode,
+            group: p.type,
+            source: 'POS Bill' + (bill.billNo ? ' #' + bill.billNo : ''),
+            desc: bill.desc || 'POS Sale'
+        };
+        db.entries.push(entry);
+        saveDB();
+        renderSilk();
+        renderCashBook();
+        renderLedgers();
+        return { ok: true, entry };
+    };
+
     function nav(id, btn) {
         document.querySelectorAll('.section').forEach(e => e.classList.remove('active'));
         document.getElementById('section-' + id).classList.add('active');
@@ -714,7 +786,7 @@
     function saveOpeningCash() {
         let d = document.getElementById('dateA').value;
         db.openingCash[d] = parseFloat(document.getElementById('openingCashInput').value) || 0;
-        saveDB(); renderSilk();
+        saveDB(); renderSilk(); renderCashBook();
     }
 
     function saveEntry(type) {
@@ -747,6 +819,7 @@
         document.getElementById('amt' + side).value = '';
         document.getElementById('desc' + side).value = '';
         renderSilk();
+        renderCashBook();
     }
 
     function renderSilk() {
@@ -755,21 +828,23 @@
         const openCash = Number(db.openingCash[d] || 0);
         document.getElementById('openingCashInput').value = openCash || '';
         const data = db.entries.filter(e => e.date === d);
-        let ta = 0, tj = 0, ha = '', hj = '';
+        let taCash = 0, taUpi = 0, tjCash = 0, ha = '', hj = '';
         data.filter(e => e.type === 'AAVAK').forEach(e => {
-            ta += e.amount;
+            if ((e.mode || 'CASH') === 'UPI') taUpi += e.amount;
+            else if ((e.mode || 'CASH') === 'CASH') taCash += e.amount;
             ha += `<tr><td><b>₹${e.amount}</b></td><td>${e.name} <span class="badge">${e.mode || 'CASH'}</span></td><td><button class="btn btn-purple btn-sm" onclick="printReceipt(${e.id}, true)" title="रसीद">🧾</button> <button class="btn btn-blue btn-sm" onclick="editEnt(${e.id})">✎</button> <button class="btn btn-red btn-sm" onclick="delEnt(${e.id})">X</button></td></tr>`;
         });
         data.filter(e => e.type === 'JAVAK').forEach(e => {
-            tj += e.amount;
+            if ((e.mode || 'CASH') === 'CASH') tjCash += e.amount;
             hj += `<tr><td><b>₹${e.amount}</b></td><td>${e.name} <span class="badge">${e.mode || 'CASH'}</span></td><td><button class="btn btn-purple btn-sm" onclick="printReceipt(${e.id}, true)" title="रसीद">🧾</button> <button class="btn btn-blue btn-sm" onclick="editEnt(${e.id})">✎</button> <button class="btn btn-red btn-sm" onclick="delEnt(${e.id})">X</button></td></tr>`;
         });
         document.querySelector('#tblA tbody').innerHTML = ha || '<tr><td colspan="3" style="text-align:center;color:#64748b;">कोई आवक नहीं</td></tr>';
         document.querySelector('#tblJ tbody').innerHTML = hj || '<tr><td colspan="3" style="text-align:center;color:#64748b;">कोई जावक नहीं</td></tr>';
         document.getElementById('sumOpen').innerText = '₹' + openCash;
-        document.getElementById('sumAavak').innerText = '₹' + ta;
-        document.getElementById('sumJavak').innerText = '₹' + tj;
-        document.getElementById('sumClosing').innerText = '₹' + (openCash + ta - tj);
+        document.getElementById('sumAavakCash').innerText = '₹' + taCash;
+        document.getElementById('sumAavakUpi').innerText = '₹' + taUpi;
+        document.getElementById('sumJavakCash').innerText = '₹' + tjCash;
+        document.getElementById('sumClosing').innerText = '₹' + (openCash + taCash - tjCash);
     }
 
     function delEnt(id) { if (confirm('यह एंट्री हटाएं?')) { db.entries = db.entries.filter(e => e.id !== id); saveDB(); renderSilk(); renderCashBook(); } }
@@ -796,6 +871,18 @@
     }
 
     function renderCashBook() {
+        let cashNet = 0, bankNet = 0, creditNet = 0;
+        db.entries.forEach(e => {
+            const md = e.mode || 'CASH';
+            const sign = e.type === 'AAVAK' ? 1 : -1;
+            if (md === 'CASH') cashNet += sign * e.amount;
+            else if (md === 'UPI') bankNet += sign * e.amount;
+            else creditNet += (e.type === 'JAVAK' ? e.amount : -e.amount);
+        });
+        document.getElementById('cbCashBal').innerText = '₹' + cashNet;
+        document.getElementById('cbBankBal').innerText = '₹' + bankNet;
+        document.getElementById('cbCreditBal').innerText = '₹' + creditNet;
+
         const df = document.getElementById('jDateFilter').value;
         const mf = document.getElementById('jModeFilter').value;
         let list = db.entries.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
@@ -865,7 +952,6 @@
         document.getElementById('modalLedger').classList.add('open');
     }
 
-    // --- BULK & JSON IMPORT ---
     function addBulkRow(data) {
         const tr = document.createElement('tr');
         const t = new Date().toISOString().split('T')[0];
@@ -909,10 +995,8 @@
             const t = r.querySelector('.bt').value;
             const md = r.querySelector('.bmd').value;
             if (!n || !a) return;
-            let p = findParty(m || n);
-            if (!p) {
-                p = registerParty({ name: n, mobile: m, type: 'DEBTOR', village: 'Kurai' });
-            }
+            let p = findPartyExact(m || n);
+            if (!p) p = registerParty({ name: n, mobile: m, type: 'DEBTOR', village: 'Kurai' });
             if (!p) return;
             db.entries.push({
                 id: Date.now() + c,
@@ -930,12 +1014,11 @@
             c++;
         });
         if (c > 0) {
-            saveDB(); refreshPartyDatalist(); renderSilk(); renderLedgers();
+            saveDB(); renderSilk(); renderCashBook(); renderLedgers();
             alert(`✅ ${c} एंट्रियाँ सेव हो गईं!`);
         }
     }
 
-    // --- SRV PRINT BRIDGE ---
     function getBridgeCfg() {
         return {
             localIps: (localStorage.getItem('srvLocalIps') || DEFAULT_LOCAL_IPS).trim(),
@@ -1009,21 +1092,21 @@
         const openCash = Number(db.openingCash[d] || 0);
         const data = db.entries.filter(e => e.date === d);
         let ta = 0, tj = 0;
-        data.filter(e => e.type === 'AAVAK').forEach(e => ta += e.amount);
-        data.filter(e => e.type === 'JAVAK').forEach(e => tj += e.amount);
+        data.filter(e => e.type === 'AAVAK' && (e.mode || 'CASH') === 'CASH').forEach(e => ta += e.amount);
+        data.filter(e => e.type === 'JAVAK' && (e.mode || 'CASH') === 'CASH').forEach(e => tj += e.amount);
         const closing = openCash + ta - tj;
         if (viaBridge) {
             let txt = `SHRI RAM VASTRALAYA\nBus Stand, Kurai | 7000345744\nSILK PANNA: ${fmtDate(d)}\n--------------------------------\nOpening: Rs.${openCash}\n--- AAVAK ---\n`;
             data.filter(e => e.type === 'AAVAK').forEach(e => txt += `${e.name.slice(0,20).padEnd(20)} ${e.amount}\n`);
-            txt += `Total Aavak: Rs.${ta}\n--- JAVAK ---\n`;
+            txt += `--- JAVAK ---\n`;
             data.filter(e => e.type === 'JAVAK').forEach(e => txt += `${e.name.slice(0,20).padEnd(20)} ${e.amount}\n`);
-            txt += `Total Javak: Rs.${tj}\n--------------------------------\nCLOSING CASH: Rs.${closing}\n\n`;
+            txt += `--------------------------------\nCLOSING CASH: Rs.${closing}\n\n`;
             sendTextToBridge(txt, 'silkBridgeStatus');
             return;
         }
         const aRows = data.filter(e => e.type === 'AAVAK').map(e => `<tr><td>${e.name}</td><td>${e.amount}</td></tr>`).join('');
         const jRows = data.filter(e => e.type === 'JAVAK').map(e => `<tr><td>${e.name}</td><td>${e.amount}</td></tr>`).join('');
-        document.getElementById('print-area').innerHTML = `<div class="p-header"><div class="p-shop">SHRI RAM VASTRALAYA</div><div class="p-sub">Bus Stand, Kurai | 7000345744 | SILK PANNA: ${fmtDate(d)}</div></div><table class="p-table"><thead><tr><th>आवक (जमा)</th><th>राशि</th><th>जावक (उधार)</th><th>राशि</th></tr></thead><tbody><tr><td colspan="2"><table class="p-table">${aRows}</table></td><td colspan="2"><table class="p-table">${jRows}</table></td></tr></tbody></table><p style="text-align:center;font-weight:bold;">Opening: ₹${openCash} | Aavak: ₹${ta} | Javak: ₹${tj} | Closing: ₹${closing}</p>`;
+        document.getElementById('print-area').innerHTML = `<div class="p-header"><div class="p-shop">SHRI RAM VASTRALAYA</div><div class="p-sub">Bus Stand, Kurai | 7000345744 | SILK PANNA: ${fmtDate(d)}</div></div><table class="p-table"><thead><tr><th>आवक (जमा)</th><th>राशि</th><th>जावक (उधार)</th><th>राशि</th></tr></thead><tbody><tr><td colspan="2"><table class="p-table">${aRows}</table></td><td colspan="2"><table class="p-table">${jRows}</table></td></tr></tbody></table><p style="text-align:center;font-weight:bold;">Opening: ₹${openCash} | Cash Aavak: ₹${ta} | Cash Javak: ₹${tj} | Closing: ₹${closing}</p>`;
         window.print();
     }
 
@@ -1075,7 +1158,7 @@
     function dlBackup() {
         const a = document.createElement('a');
         a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db, null, 2));
-        a.download = 'SRV_Khata_v3_Backup.json';
+        a.download = 'SRV_Khata_v3_1_Backup.json';
         a.click();
     }
     function restoreData(i) {
